@@ -127,7 +127,7 @@ const KEYS=Object.keys(CARDS),MAXL=5,LV=[0,1,1.6,2.4,3.5,5],UPC=[0,.7,1,1.4,2],S
 const U=.67;/* 유닛과 타워를 그리는 크기 */
 const WORK={t:5,g:7,max:6,first:2,cost:n=>30+n*10};/* 한 번 다녀오는 시간, 캐 오는 돈, 타워마다 일꾼 수, 세우면 같이 오는 일꾼, 다음 일꾼 값 */
 /* 병사: hp 체력, r 사거리(없으면 근접), cap 혼자 막는 적 수, t 기르는 시간 */
-const SOL={mar:{n:'마린',c:25,hp:60,d:5,cd:.6,r:120,v:74,cap:1,t:3,air:1},zea:{n:'질럿',c:40,hp:260,d:10,cd:.7,v:74,cap:2,t:4},mut:{n:'뮤탈',c:60,hp:320,d:42,cd:1,r:95,v:62,cap:0,lim:2,t:5,air:1,hop:3,soft:1.2},grd:{n:'병사',hp:110,d:4,cd:.8,v:70,cap:1}};
+const SOL={mar:{n:'마린',c:25,hp:60,d:5,cd:.6,r:120,v:74,cap:1,t:3,air:1},zea:{n:'질럿',c:40,hp:260,d:10,cd:.7,v:74,cap:2,t:4},mut:{n:'뮤탈',c:60,hp:320,d:50,cd:1,r:95,v:42,cap:0,lim:2,t:5,air:1,hop:3,soft:1.2},grd:{n:'병사',hp:110,d:4,cd:.8,v:70,cap:1}};
 const GUARD={back:10,see:62,heal:9,far:115};/* 병사타워: 쓰러진 병사가 다시 나오는 시간, 알아보는 거리, 쉴 때 회복, 길에서 떨어져도 되는 거리 */
 const MORALE={up:.15,max:15,near:130,hurt:.05};/* up 곁(near)에 있는 동료 한 명마다(max 명까지) 공격력이 오르는 비율, hurt 파도마다 병사가 더 아프게 맞는 비율 */
 const HOLD=12,EACH=8,MUTEND=110;/* 배럭 하나에서 기다릴 수 있는 병사 수, 그중 한 종류의 한도, 뮤탈이 끝까지 나아가 머무는 자리 */
