@@ -148,7 +148,7 @@ const FOES={
  run:{n:'날쌘도깨비',hp:32,v:96,d:4,r:15,l:1,g:15,tip:'아주 빠릅니다. 병사타워로 길을 막으세요'},
  rock:{n:'바위도깨비',hp:250,v:32,d:16,r:25,l:2,ar:7,g:68,tip:'단단해서 레이저가 잘 안 먹힙니다. 인페르노와 석궁으로'},
  kite:{n:'연도깨비',hp:62,v:58,d:0,r:18,l:1,fly:1,g:30,tip:'하늘로 옵니다. 석궁과 터렛이 맞힙니다'},
- thief:{n:'도둑도깨비',hp:80,v:64,d:4,r:16,l:1,g:26,raid:1,tip:'길을 벗어나 채굴기지로 달려가 일꾼을 잡아가고 기지를 부숩니다. 채굴기지가 모두 무너지면 집니다'},
+ thief:{n:'도둑도깨비',hp:80,v:64,d:4,r:16,l:1,g:26,raid:1,tip:'길을 벗어나 채굴기지로 달려가 자폭합니다. 성문을 지나간 것처럼 기지가 깎이고 일꾼도 하나 잃습니다. 채굴기지가 모두 무너지면 집니다'},
  wisp:{n:'도깨비불',hp:64,v:54,d:5,r:18,l:1,g:23,tip:'터지면 작은 불 셋으로 갈라집니다. 대포가 좋습니다'},
  mini:{n:'작은 불',hp:20,v:74,d:3,r:11,l:1,g:3},
  king:{n:'대왕도깨비',hp:2600,v:21,d:40,r:42,l:10,ar:5,g:450,tip:'꼬마들을 계속 불러냅니다. 성문에 닿으면 체력이 10 깎입니다'}};
@@ -166,7 +166,7 @@ const WAVES=[
  [['rock',5,2,0],['run',12,.6,3],['kite',7,1,6],['thief',4,1,8]],
  [['king',1,1,0],['imp',14,1,3],['wisp',7,1.8,6],['rock',3,4,8],['thief',5,1,10]]];
 const DIFF={easy:{n:'쉬움',m:.4,g:.18},mid:{n:'보통',m:.75,g:.5},hard:{n:'어려움',m:1.7,g:.645}};
-const GAP=23,GOLD=160,BASE={hp:500,r:300},MINEHP=250;/* 본진·채굴타워 체력, 도둑이 본진을 노리는 거리 */
+const GAP=23,GOLD=160,BASE={hp:20,r:300},MINEHP=10;/* 본진·채굴타워 체력, 도둑이 본진을 노리는 거리 */
 
 
 /* ───────── 길: 입구 두 곳 ─────────
@@ -290,7 +290,7 @@ const sortie=k=>{if(S.mode!=='play')return false;const a=army(),r0=a.filter(u=>!
  for(const u of w){u.out=1;let n=0;while(a.some(q=>q!==u&&q.k===u.k&&q.out&&q.n2===n))n++;u.n2=n;u.rt=n%2?2:0;u.o=(n%4)*15-22;u.w=Math.min(3,n>>2)*22}toast(nm+w.length+'명 출격!'+(w.length>1?` 뭉쳐 있으면 공격력 +${Math.round(Math.min(MORALE.max,w.length-1)*MORALE.up*100)}%`:'')+(left?` 마린 ${left}명은 대기 (길에 ${ROAD}명까지)`:''),1800);snd('horn');return true};
 /* 막히지 않은 도깨비는 가장 가까운 우리 유닛(질럿·마린·뮤탈)에게 돌을 던진다. 그래서 앞장선 질럿이 먼저 맞는다 */
 const THROW={cd:.45,r:135,air:110};/* 도깨비 한 마리가 던지는 간격(초), 닿는 거리, 하늘의 뮤탈까지 닿는 거리 */
-/* 도둑도깨비: 길에서 RAID.r 안에 일꾼 있는 채굴타워가 있으면 길을 벗어나 달려가 RAID.cd 초마다 일꾼 하나를 잡아갑니다. 일꾼이 없어지면 길로 돌아갑니다 */
+/* 도둑도깨비: 길에서 RAID.r(본진은 BASE.r) 안에 채굴기지가 있으면 길을 벗어나 달려가 자폭합니다. 성문을 지나간 것처럼 기지 체력을 깎고(본진 20, 다른 기지 10) 일꾼 하나를 데려갑니다 */
 const RAID={r:240,cd:1.3,hit:18};/* 도둑이 노리는 거리(본진은 BASE.r), 한 번에 부수는 양, 본진·채굴타워 체력 */
 const mvTo=(e,x,y,v)=>{const dx=x-e.x,dy=y-e.y,d=Math.hypot(dx,dy)||1;e.x+=dx/d*Math.min(v,d);e.y+=dy/d*Math.min(v,d);return d};
 const raid=(e,f,dt)=>{
@@ -301,10 +301,11 @@ const raid=(e,f,dt)=>{
   if(e.s-S0[e.r]<60)return false;
   let bd=1e9;for(const q of S.tw)if(q.k==='mine'){const d=Math.hypot(q.x-e.x,q.y-e.y);if(d<(q.main?BASE.r:RAID.r)&&d<bd){bd=d;t=q}}if(!t)return false;e.raid=t.id;e.rs=e.s;e.off=1;e.rt=RAID.cd}
  if(mvTo(e,t.x,t.y+10,f.v*dt)>24)return true;
- e.rt-=dt;if(e.rt<=0){e.rt=RAID.cd;e.hit=1;
-  if(t.w.length){t.w.pop();puff(t.x,t.y-24,'#ff6b52',10);word(t.x,t.y-66,'일꾼을 잡아갔습니다','#ff9d94',22);snd('hurt')}
-  else{t.hp-=RAID.hit;t.fl=.15;puff(t.x,t.y-30,'#c5b9a6',6);if(t.hp<=0){boom(t.x,t.y-20,60,'#ffb03a','#fff3d6');shake=12;snd('gun');
-   S.tw=S.tw.filter(q=>q!==t);if(!S.tw.some(q=>q.k==='mine')){S.why='base';end('lose')}else{word(t.x,t.y-50,t.main?'본진이 무너졌습니다! 남은 채굴기지를 지키세요':'채굴기지가 무너졌습니다','#ff9d94',24);toast(t.main?'본진이 무너졌습니다. 채굴기지가 모두 무너지면 집니다':'채굴기지가 무너졌습니다',2600)}e.raid=0;e.back=1;e.done=1}}}return true};
+ e.hp=0;boom(e.x,e.y-14,46,'#ff6b52','#ffd25e');shake=8;snd('hurt');if(t.w.length){t.w.pop();puff(t.x,t.y-24,'#ff6b52',10)}t.hp-=f.l;
+ word(t.x,t.y-66,`자폭! 기지 ${Math.max(0,Math.round(t.hp/t.mx*100))}%`,'#ff9d94',22);
+ if(t.hp<=0){boom(t.x,t.y-20,60,'#ffb03a','#fff3d6');shake=12;snd('gun');S.tw=S.tw.filter(q=>q!==t);
+  if(!S.tw.some(q=>q.k==='mine')){S.why='base';end('lose')}else{word(t.x,t.y-50,t.main?'본진이 무너졌습니다! 남은 채굴기지를 지키세요':'채굴기지가 무너졌습니다','#ff9d94',24);toast(t.main?'본진이 무너졌습니다. 채굴기지가 모두 무너지면 집니다':'채굴기지가 무너졌습니다',2600)}}
+ return true};
 const throwAt=(e,dt)=>{e.tt=(e.tt??Math.random()*THROW.cd)-dt;if(e.tt>0)return;let tg=null,bd=1e9;
  for(const u of S.u){if(!u.out||u.hp<=0||u.k==='grd')continue;const q=Math.hypot(e.x-u.x,e.y-u.y);if(q<(u.k==='mut'?THROW.air:THROW.r)&&q<bd){bd=q;tg=u}}
  if(!tg){e.tt=.15;return}e.tt=THROW.cd;e.hit=1;puff(e.x,e.y-14,'#e8dcc0',2,50);S.sh.push({k:'t',x:e.x,y:e.y-12,to:tg.id,d:Math.max(5,FOES[e.k].d)*(SOL[tg.k].soft||1)*(.8+.2*DIFF[S.diff].m)*(1+MORALE.hurt*(S.wave-1))})};
