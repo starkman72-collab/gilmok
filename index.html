@@ -112,7 +112,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 </div>
 <script>
 {
-const $=i=>document.getElementById(i),W=720,H=900,TAU=Math.PI*2;
+const $=i=>document.getElementById(i),W=1030,H=1288,TAU=Math.PI*2;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 /* ───────── 숫자표: 난이도를 고치려면 여기만 보면 됩니다 ───────── */
@@ -129,8 +129,8 @@ tip:'일꾼 둘이 같이 와서 바로 돈을 캡니다. 일찍 세울수록 �
 const KEYS=Object.keys(CARDS),MAXL=5,LV=[0,1,1.6,2.4,3.5,5],TLV=[0,1,2.2,3.8,6,9],ILV=[0,1,1.3,1.7,2.2,2.8],SLV=[0,1,1.9,3.2,5,7.5],UPC=[0,1,1.5,2.2,3],SELL=.7;
 const LZ={d:40,cd:1.6,r:175,v:760};/* 아처를 레이저로 바꾸면: 공격력, 쏘는 간격, 사거리, 광선탄 속도 */
 /* 스나이퍼: 적 기지(왼쪽 위)의 표적 줄. 사용자가 눌러야만 쏩니다. y 표적 높이, x0에서 x1 사이를 오감, T 포탄이 날아가는 시간(단계별), rl 장전 시간(단계별), life 표적이 머무는 시간, gap 다음 표적까지 */
-const SNIPE={cost:10,y:38,x0:30,x1:340,T:[0,.6,.52,.45,.38,.3],rl:[0,3,2.6,2.2,1.8,1.5],life:7,gap:1.5,
- K:[{n:'넓은',w:64,g:16,v:[55,100],p:.45},{n:'중간',w:36,g:25,v:[75,140],p:.35},{n:'얇은',w:16,g:40,v:[95,180],p:.2}]};
+const SNIPE={cost:10,y:54,x0:42,x1:486,T:[0,.6,.52,.45,.38,.3],rl:[0,3,2.6,2.2,1.8,1.5],life:7,gap:1.5,
+ K:[{n:'넓은',w:90,g:16,v:[80,143],p:.45},{n:'중간',w:51,g:25,v:[107,200],p:.35},{n:'얇은',w:23,g:40,v:[136,257],p:.2}]};
 const snipers=()=>S.tw.filter(t=>t.k==='snp');
 const isLz=t=>t.k==='bow'&&t.mode==='lz';
 const U=.67;/* 유닛과 타워를 그리는 크기 */
@@ -149,6 +149,7 @@ const FOES={
  wisp:{n:'도깨비불',hp:64,v:54,d:5,r:18,l:1,g:23,tip:'터지면 작은 불 셋으로 갈라집니다. 대포가 좋습니다'},
  mini:{n:'작은 불',hp:20,v:74,d:3,r:11,l:1,g:3},
  king:{n:'대왕도깨비',hp:2600,v:21,d:40,r:42,l:10,ar:5,g:450,tip:'꼬마들을 계속 불러냅니다. 성문에 닿으면 체력이 10 깎입니다'}};
+for(const k in FOES)FOES[k].v*=1.25;/* 맵이 넓어지고 길이 1.5배 길어져 도깨비 걸음을 1.25배로 */
 /* 파도: [적, 마릿수, 간격(초), 늦게 나옴(초)] */
 const WAVES=[
  [['imp',6,1.4,0]],
@@ -161,12 +162,12 @@ const WAVES=[
  [['imp',22,.42,0],['wisp',6,1.4,4]],
  [['rock',5,2,0],['run',12,.6,3],['kite',7,1,6]],
  [['king',1,1,0],['imp',14,1,3],['wisp',7,1.8,6],['rock',3,4,8]]];
-const DIFF={easy:{n:'쉬움',m:1.1,g:.18},mid:{n:'보통',m:1.9,g:.5},hard:{n:'어려움',m:3.5,g:.645}};
+const DIFF={easy:{n:'쉬움',m:1.1,g:.18},mid:{n:'보통',m:1.6,g:.5},hard:{n:'어려움',m:2.9,g:.645}};
 const GAP=23,GOLD=220;
 
 
 /* ───────── 길 ───────── */
-const WP=[[150,-40],[150,165],[570,165],[570,365],[160,365],[160,570],[555,570],[555,745],[360,745],[360,850]],P=[];
+const WP=[[170,-40],[170,150],[870,150],[870,330],[620,330],[620,470],[170,470],[170,650],[430,650],[430,790],[870,790],[870,960],[515,960],[515,1238]],P=[];
 {const raw=[];const R=52;raw.push(WP[0]);
  for(let i=1;i<WP.length-1;i++){const[a,b,c]=[WP[i-1],WP[i],WP[i+1]],u=(p,q)=>{const l=Math.hypot(q[0]-p[0],q[1]-p[1]);return[(q[0]-p[0])/l,(q[1]-p[1])/l]},m=u(b,a),n=u(b,c);
   const s=[b[0]+m[0]*R,b[1]+m[1]*R],e=[b[0]+n[0]*R,b[1]+n[1]*R];
@@ -178,15 +179,15 @@ const LEN=P[P.length-1][2];
 const at=(s,o=0)=>{s=Math.max(0,Math.min(LEN-.1,s));let a=0,b=P.length-1;while(b-a>1){const m=a+b>>1;P[m][2]<=s?a=m:b=m}
  const p=P[a],q=P[b],f=(s-p[2])/(q[2]-p[2]||1),an=Math.atan2(q[1]-p[1],q[0]-p[0]);return{x:p[0]+(q[0]-p[0])*f-Math.sin(an)*o,y:p[1]+(q[1]-p[1])*f+Math.cos(an)*o,an}};
 const near=(x,y)=>{let d=1e9,s=0;for(const p of P){const e=(p[0]-x)**2+(p[1]-y)**2;if(e<d){d=e;s=p[2]}}return{d:Math.sqrt(d),s}};
-const TREES=[[38,70,1],[640,60,0],[22,392,1],[18,600,0],[710,30,1]];
+const TREES=[[44,80,1],[960,66,0],[1000,30,1],[34,560,1],[990,560,0],[60,880,1],[980,880,0],[36,1000,0]];
 /* 우리 기지의 광물밭 두 곳: x,y 는 채굴타워 자리, g 는 광물 */
-const FIELDS=[{x:172,y:722,g:[[60,682],[46,734],[70,786],[104,650],[128,806]]},{x:634,y:662,g:[[690,590],[700,640],[702,694],[688,748],[640,772]]}];
+const FIELDS=[{x:310,y:1105,g:[[198,1065],[184,1117],[208,1169],[242,1033],[266,1189]]},{x:730,y:1080,g:[[786,1008],[796,1058],[798,1112],[784,1166],[736,1190]]}];
 
 /* 배럭 터 두 곳: 양쪽 채굴기지 아래, 성벽 앞. 병사들은 배럭 옆에 모였다가 성문 앞 길 시작점(EXIT)에서 길로 나갑니다 */
-const CAMPS=[{x:200,y:832},{x:600,y:832}],EXIT=LEN-75;
-/* 타워를 세울 수 있는 돌 자리. 모두 길에서 56에서 85 떨어져 대포(120)로도 길이 닿고, 길이 많이 지나는 핵심 자리 7곳에는 세 곳씩 몰려 있습니다. 끌어다 놓으면 가까운 빈 자리에 자석처럼 붙습니다 */
-const SPOTS=[[456,652],[396,652],[486,268],[426,250],[396,304],[240,466],[276,514],[300,448],[246,100],[306,106],[318,250],[258,250],[288,304],[396,430],[336,508],[396,502],[294,628],[336,682],[228,628],[84,100],[312,748],[630,238],[606,730],[102,436],[612,598],[624,346],[498,106],[108,172],[102,502],[510,514]].map(([x,y])=>({x,y}));
-const slot=(b,i)=>({x:b.x+(b.x<355?46:-46)+(b.x<355?1:-1)*(i%4)*21,y:802+(i/4|0)*17+(i%2)*3});
+const CAMPS=[{x:360,y:1228},{x:672,y:1228}],EXIT=LEN-75;
+/* 타워를 세울 수 있는 돌 자리. 모두 길에서 56에서 85 떨어져 대포(120)로도 길이 닿고, 길이 많이 지나는 핵심 자리 11곳에는 세 곳씩 몰려 있습니다. 끌어다 놓으면 가까운 빈 자리에 자석처럼 붙습니다 */
+const SPOTS=[[762,874],[702,874],[264,550],[324,550],[774,232],[714,232],[588,868],[642,898],[528,868],[588,1066],[624,1018],[684,1024],[516,412],[564,376],[456,412],[330,712],[372,760],[270,706],[714,400],[678,448],[774,388],[504,718],[564,730],[462,622],[594,232],[654,250],[606,292],[276,208],[336,208],[216,208],[108,112],[450,1132],[480,208],[114,538],[930,850],[930,214],[576,1132],[408,208],[888,994],[798,730],[300,412],[930,280],[138,172],[108,604],[390,538],[930,916]].map(([x,y])=>({x,y}));
+const slot=(b,i)=>({x:b.x+(b.x<W/2?46:-46)+(b.x<W/2?1:-1)*(i%4)*21,y:b.y-30+(i/4|0)*17+(i%2)*3});
 
 /* ───────── 상태: 전부
  단순한 값이라 그대로 저장됩니다 ───────── */
@@ -324,7 +325,7 @@ S.time+=dt;
   e.hit=Math.max(0,(e.hit||0)-dt*4);
   if(e.k==='king'){e.sm-=dt;if(e.sm<=0){e.sm=7;for(const i of[-1,1])add('imp',e.s+30,i*14);ring(e.x,e.y,60,'#ffb199')}}
   const p=at(e.s,e.o);e.x=p.x;e.y=p.y;
-  if(e.s>=LEN-6){e.hp=0;S.life=Math.max(0,S.life-f.l);shake=10;snd('hurt');puff(360,840,'#ff6b52',14);if(S.life<=0)return end('lose')}}
+  if(e.s>=LEN-6){e.hp=0;S.life=Math.max(0,S.life-f.l);shake=10;snd('hurt');puff(W/2,H-60,'#ff6b52',14);if(S.life<=0)return end('lose')}}
  const em={};for(const e of S.e)em[e.id]=e;
  S.sh=S.sh.filter(b=>{
   if(b.k==='S'){b.t+=dt;if(b.t<b.T)return true;const g=S.tg,K=g&&SNIPE.K[g.k];
@@ -355,7 +356,7 @@ const why=(k,x,y)=>{if(x<0||y<0||x>W||y>H)return'들판 안에 놓아 주세요'
  if(near(x,y).d<50)return'길 위에는 세울 수 없습니다';
  if(k==='grd'&&near(x,y).d>GUARD.far)return'길에서 너무 멉니다. 길 가까이에 세우세요';
  if(x<26||x>W-26||y<44||y>H-40)return'가장자리에는 세울 수 없습니다';
- if(x>195&&x<515&&y>615&&y<725)return'병사들이 모이는 자리입니다';
+
  if(FIELDS.some(f=>Math.hypot(f.x-x,f.y-y)<52||f.g.some(g=>Math.hypot(g[0]-x,g[1]-y)<38)))return'광물을 캐는 자리입니다';
  if(TREES.some(t=>Math.hypot(t[0]-x,t[1]-y)<34))return'나무가 있는 자리입니다';return''};
 const poor=n=>{if(S.gold>=n)return false;toast(`돈이 ${Math.ceil(n-S.gold)} 모자랍니다`,1100);snd('no');return true};
@@ -514,14 +515,14 @@ const paint=()=>{bg=document.createElement('canvas');bg.width=W*scale;bg.height=
  const way=(w,col,dy=0)=>{c.strokeStyle=col;c.lineWidth=w;c.lineJoin=c.lineCap='round';c.beginPath();P.forEach((p,i)=>i?c.lineTo(p[0],p[1]+dy):c.moveTo(p[0],p[1]+dy));c.stroke()};
  way(82,'#a8651f',5);way(78,'#c98a3a');way(68,'#f8e4b6');way(40,'#fdf0cf');
  for(let i=0;i<90;i++){const p=at(rnd()*LEN,(rnd()-.5)*58);el(c,p.x,p.y,2+rnd()*3,1.5+rnd()*2,i%3?'#e0bd80':'#fff8e4')}
- for(let i=0;i<230;i++){const x=rnd()*W,y=rnd()*(H-12);if(near(x,y).d<48||[...FIELDS,...SPOTS].some(f=>Math.hypot(f.x-x,f.y-y)<46))continue;const k=rnd();if(k<.72){const l=7+rnd()*8;for(const a of[-4,0,4])ln(c,x,y,x+a,y-l+Math.abs(a)*.6,1.8,k<.36?'#b3742a':'#f8dc8f')}else if(k<.88){el(c,x,y,3,3,'#fff3d6');el(c,x,y,1.3,1.3,'#d8452e')}else{el(c,x+2,y+2,8,5,'#a8651f88');orb(c,x,y,7,5,'#c5b9a6','#8b8378','#ece3d2')}}
- for(const[x,y,k]of[...TREES].sort((a,b)=>a[1]-b[1]))if(y<800)tree(c,x,y+16,k);
+ for(let i=0;i<470;i++){const x=rnd()*W,y=rnd()*(H-12);if(near(x,y).d<48||[...FIELDS,...SPOTS].some(f=>Math.hypot(f.x-x,f.y-y)<46))continue;const k=rnd();if(k<.72){const l=7+rnd()*8;for(const a of[-4,0,4])ln(c,x,y,x+a,y-l+Math.abs(a)*.6,1.8,k<.36?'#b3742a':'#f8dc8f')}else if(k<.88){el(c,x,y,3,3,'#fff3d6');el(c,x,y,1.3,1.3,'#d8452e')}else{el(c,x+2,y+2,8,5,'#a8651f88');orb(c,x,y,7,5,'#c5b9a6','#8b8378','#ece3d2')}}
+ for(const[x,y,k]of[...TREES].sort((a,b)=>a[1]-b[1]))if(y<H-100)tree(c,x,y+16,k);
  for(const f of SPOTS){el(c,f.x+2,f.y+3,27,13,'#7a4a1a55');el(c,f.x,f.y,26,13,'#b9a27a');el(c,f.x-1,f.y-1.5,22,10,'#d9c69c');for(const a of[0,1.3,2.6,3.9,5.2])el(c,f.x+Math.cos(a)*15,f.y+Math.sin(a)*7,3.5,2,'#a08a64')}
  for(const f of FIELDS){el(c,f.x,f.y,26,13,'#b98a4599');for(const[x,y]of f.g){el(c,x+3,y+2,23,9,'#7a4a1a66');gem(c,x,y,.95)}}
- for(const[x,y,k]of TREES)if(y>=800)tree(c,x,y+10,k)};
+ for(const[x,y,k]of TREES)if(y>=H-100)tree(c,x,y+10,k)};
 /* 성문: 길을 가리지 않게 가운데는 낮은 문, 지붕은 양옆 망루에만 */
 const GK=.62;/* 성문 크기 */
-const gate=c=>{c.save();c.translate(360,900);c.scale(GK,GK);c.translate(0,-900);c.fillStyle='#8b8073';c.fillRect(-60,826,120,74);c.fillStyle='#cfc4b0';c.fillRect(-60,826,96,74);for(let r=0;r<5;r++)ln(c,-58,840+r*14,58,840+r*14,1.5,'#a3998a');
+const gate=c=>{c.save();c.translate(W/2,H);c.scale(GK,GK);c.translate(0,-900);c.fillStyle='#8b8073';c.fillRect(-60,826,120,74);c.fillStyle='#cfc4b0';c.fillRect(-60,826,96,74);for(let r=0;r<5;r++)ln(c,-58,840+r*14,58,840+r*14,1.5,'#a3998a');
  c.fillStyle='#241208';c.beginPath();c.moveTo(-38,900);c.lineTo(-38,870);c.arc(0,870,38,Math.PI,0);c.lineTo(38,900);c.fill();
  const dmg=1-S.life/LIFE;for(const s of[-1,1]){c.fillStyle=s<0?'#c23a26':'#9c2716';c.beginPath();c.moveTo(s*2,900);c.lineTo(s*2,838);c.quadraticCurveTo(s*31,841,s*34,873);c.lineTo(s*34,900);c.fill();for(const y of[856,871,886])for(const x of[10,19,28])el(c,s*x,y,2.1,2.1,'#f4b73f')}
  if(dmg>.2){ln(c,-24,854,-14,868,3,'#241208');ln(c,-14,868,-22,884,3,'#241208')}if(dmg>.5){ln(c,12,848,24,864,3,'#241208');ln(c,24,864,14,884,3,'#241208')}
@@ -569,7 +570,7 @@ const draw=()=>{const c=cx;c.setTransform(scale,0,0,scale,0,0);if(bg)c.drawImage
   else{const f=b.t/b.T;el(c,b.x1,b.y1,b.r*f*.5,b.r*f*.3,'#3a1f1033');const l=b.l||1,P2=f=>[b.x0+(b.x1-b.x0)*f,b.y0+(b.y1-b.y0)*f-Math.sin(f*Math.PI)*60],R=5.2+l;for(let i=2+l*2;i>0;i--){const q=f-i*.028;if(q<0)continue;const[x,y]=P2(q),k=1-i/(3+l*2);el(c,x,y,R*k,R*k,l<2?'#fff3d655':(i%2?LC[l<3?3:l]:LC2[l])+'88')}const[x,y]=P2(f);if(l>=2)glow(c,x,y,R*2.600,LC[l<3?3:l],.9);el(c,x,y,R,R,l>=4?LC[l]:'#2b1a12');el(c,x-R*.3,y-R*.3,R*.36,R*.36,l>=4?'#fff':l>=2?'#ffb03a':'#8b8378')}c.restore()}
  for(const f of fx){if(f.t<0)continue;const p=f.t/f.T;c.globalAlpha=1-p;if(f.k==='p')el(c,f.x,f.y,f.r*(1-p*.5),f.r*(1-p*.5),f.col);
   if(f.k==='r'){c.strokeStyle=f.col;c.lineWidth=7*(1-p)+1;c.beginPath();c.arc(f.x,f.y,f.r*(.3+.7*Math.sqrt(p)),0,TAU);c.stroke()}
-  if(f.k==='w'){c.globalAlpha=Math.min(1,2-2*p);c.font=f.z+'px Jua,"Malgun Gothic",sans-serif';c.textAlign='center';c.lineWidth=f.z*.23;c.lineJoin='round';c.strokeStyle='#2b1a12';c.strokeText(f.s,f.x,f.y-p*26);c.fillStyle=f.col;c.fillText(f.s,f.x,f.y-p*26)}
+  if(f.k==='w'){c.globalAlpha=Math.min(1,2-2*p);c.font=f.z*1.35+'px Jua,"Malgun Gothic",sans-serif';c.textAlign='center';c.lineWidth=f.z*.31;c.lineJoin='round';c.strokeStyle='#2b1a12';c.strokeText(f.s,f.x,f.y-p*26);c.fillStyle=f.col;c.fillText(f.s,f.x,f.y-p*26)}
   if(f.k==='z'){const l=f.l,w=(3+l*1.7)*(1-p)+1,C=l>=3?LC[l]:'#ff3b6b';c.globalAlpha=(1-p)*.5;ln(c,f.x,f.y,f.x2,f.y2,w*2.6,C);c.globalAlpha=1-p;ln(c,f.x,f.y,f.x2,f.y2,w,l>=3?LC[l]:'#ff6b8f');ln(c,f.x,f.y,f.x2,f.y2,w*.38,'#fff');glow(c,f.x,f.y,8+l*2,C,1-p);c.globalAlpha=1-p}
   if(f.k==='l'){const l=f.l,w=[0,5,7,10,14,20][l]*(1-p)+1,n=[0,0,0,3,5,7][l];c.globalAlpha=(1-p)*.45;ln(c,f.x,f.y,f.x2,f.y2,w*2,LC[l]);c.globalAlpha=1-p;ln(c,f.x,f.y,f.x2,f.y2,w,LC[l]);ln(c,f.x,f.y,f.x2,f.y2,w*.42,'#fff');
    if(n){const a=Math.atan2(f.y2-f.y,f.x2-f.x);for(let i=1;i<=n;i++){const q=i/(n+1),r=(6+l*2.500)*(.5+p);c.strokeStyle=LC2[l];c.lineWidth=2.4*(1-p);c.beginPath();c.ellipse(f.x+(f.x2-f.x)*q,f.y+(f.y2-f.y)*q,r*.35,r,a,0,TAU);c.stroke()}}
@@ -662,8 +663,8 @@ const loop=n=>{const d=Math.min(.1,(n-prev)/1000||0);prev=n;const run=S.mode==='
  if(run){acc+=d*spd;while(acc>=DT&&S.mode==='play'){step(DT);acc-=DT}}
  for(const f of fx){f.t+=d;if(f.k==='p'&&f.t>=0){f.x+=f.vx*d;f.y+=f.vy*d;f.vy+=(f.g??420)*d}}fx=fx.filter(f=>f.t<f.T);
  draw();ui();requestAnimationFrame(loop)};
-const start=d=>{if(d&&d.tw&&d.mode==='play'&&d.gold>=0){S=d;S.u=S.u.filter(u=>SOL[u.k]);S.pause=true}else{const T=(k,x,y,l,o)=>S.tw.push({id:S.id+++90,k,x,y,l,cd:0,an:-.6,...o});T('bow',288,304,4);T('snp',486,268,5,{an:-2.6});T('gun',300,448,5,{an:-2.5});T('inf',396,430,4,{heat:.8});T('brk',CAMPS[0].x,CAMPS[0].y,1,{q:[],p:0});for(const[k,b,i]of[['zea',0,0],['zea',0,1],['mar',0,2],['mar',0,3],['mar',0,4]]){const p=slot(CAMPS[b],i);S.u.push({id:S.id++,k,b:0,l:1,i,x:p.x,y:p.y,hx:p.x,hy:p.y,o:0,at:0,f:1,sw:0,out:0,r:0,s:EXIT,hp:SOL[k].hp})}T('mine',172,722,1
-,{w:[{p:.2,c:0},{p:.5,c:1},{p:.8,c:3}]});T('mine',634,662,1,{w:[{p:.5,c:1},{p:.75,c:3}]});for(const[k,s]of[['imp',330],['imp',380],['run',480],['rock',760],['wisp',930],['kite',610],['king',1330]])add(k,s,0)}screen();requestAnimationFrame(loop)};
+const start=d=>{if(d&&d.tw&&d.mode==='play'&&d.gold>=0){S=d;S.u=S.u.filter(u=>SOL[u.k]);S.pause=true}else{const T=(k,x,y,l,o)=>S.tw.push({id:S.id+++90,k,x,y,l,cd:0,an:-.6,...o});T('bow',324,550,4);T('snp',714,232,5,{an:-2.6});T('gun',516,412,5,{an:-2.5});T('inf',564,730,4,{heat:.8});T('brk',CAMPS[0].x,CAMPS[0].y,1,{q:[],p:0});for(const[k,b,i]of[['zea',0,0],['zea',0,1],['mar',0,2],['mar',0,3],['mar',0,4]]){const p=slot(CAMPS[b],i);S.u.push({id:S.id++,k,b:0,l:1,i,x:p.x,y:p.y,hx:p.x,hy:p.y,o:0,at:0,f:1,sw:0,out:0,r:0,s:EXIT,hp:SOL[k].hp})}T('mine',FIELDS[0].x,FIELDS[0].y,1
+,{w:[{p:.2,c:0},{p:.5,c:1},{p:.8,c:3}]});T('mine',FIELDS[1].x,FIELDS[1].y,1,{w:[{p:.5,c:1},{p:.75,c:3}]});for(const[k,s]of[['imp',330],['imp',380],['run',480],['rock',760],['wisp',930],['kite',610],['king',1330]])add(k,s,0)}screen();requestAnimationFrame(loop)};
 window.claude?.hot?.snapshot?.(()=>S.mode==='play'?S:{});
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 /* 시험용: 화면 없이 빨리 돌려 난이도를 재는 문 */
