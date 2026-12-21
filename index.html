@@ -44,7 +44,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #gold{font-size:26px;line-height:1;color:var(--gold);font-variant-numeric:tabular-nums}
 #purse{flex:1;display:grid;gap:3px}
 #rate{font-size:13px;line-height:1.1;color:#f7dfae;white-space:nowrap}
-#hand{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;max-width:800px;width:100%;margin:auto}
+#hand{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;max-width:640px;width:100%;margin:auto}
 #pop{position:absolute;transform:translateX(-50%);display:grid;gap:6px;padding:8px;border-radius:12px;background:#0a2d31f2;box-shadow:0 0 0 2px var(--gold);text-align:center;font-size:15px;width:max-content}
 #pop[hidden]{display:none}
 #pop div{display:flex;gap:6px}
@@ -57,9 +57,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #pop i{font-style:normal;display:block;line-height:1.2}#pop #pSol span{display:block;font-size:13px;line-height:1.2}
 #pop #bUp{background:var(--gold);color:var(--ink)}
 #pop button:disabled,#pop #bUp:disabled,#pop #pSol button:disabled{background:#4c6a6c;color:#cfdcdc;cursor:default}
-.card{position:relative;height:104px;padding:4px 2px;border-radius:12px;background:var(--cream);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;touch-action:none;overflow:hidden;box-shadow:0 4px 0 #b98a45;transition:transform .12s}
-.card canvas{position:absolute;top:2px;left:50%;margin-left:-38px;width:76px;height:76px;pointer-events:none}
-.card span{font-size:15px;line-height:1.1;z-index:1}
+.card{position:relative;height:84px;padding:4px 2px;border-radius:12px;background:var(--cream);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;touch-action:none;overflow:hidden;box-shadow:0 4px 0 #b98a45;transition:transform .12s}
+.card canvas{position:absolute;top:2px;left:50%;margin-left:-30px;width:60px;height:60px;pointer-events:none}
+.card span{font-size:14px;line-height:1.1;z-index:1}
 .card em{position:absolute;left:4px;top:4px;min-width:30px;padding:0 6px;border-radius:11px;background:var(--red);color:#fff;font-style:normal;font-size:14px;line-height:21px;text-align:center;z-index:3}
 .card s{position:absolute;inset:0;background:#0a2d31a8;transform-origin:0 0;z-index:2;pointer-events:none}
 .card.sel{transform:translateY(-8px);box-shadow:0 0 0 4px var(--gold),0 8px 0 4px #8e2314}
@@ -83,6 +83,22 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media(max-width:430px){#hud{gap:6px;padding:6px 10px}#hud button{padding:0 9px;font-size:14px}#hud b{font-size:17px}#panel{padding:6px 10px 10px}#hand{gap:4px}.card span{font-size:12.5px;letter-spacing:-.6px}#bank{gap:7px}#gold{font-size:23px}#rate{font-size:12.5px}.go1{min-width:52px;padding:0 4px;font-size:14px}.go1 span{font-size:12px}#rate{font-size:11.5px}#stage{padding:8px}#toast{font-size:14.5px;padding:6px 10px}#call{top:4px;right:4px;font-size:11.5px;padding:2px 7px}}
 @media(max-width:430px) and (max-height:739px){.card span{font-size:11px}.card em{left:2px;min-width:0;padding:0 4px;font-size:12px}}
 @media(max-width:430px) and (min-height:740px){#hand{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.card{height:78px}.card canvas{width:60px;height:60px;margin-left:-30px}.card span{font-size:13.5px}}
+/* 핸드폰 세로: 맵을 최대한 크게. 카드는 한 줄 7장, 테두리·여백 얇게 */
+@media(max-width:520px) and (orientation:portrait){
+ #stage{padding:3px}#frame{border-width:3px;border-radius:9px;box-shadow:0 0 0 2px var(--gold)}
+ #hud{padding:4px 8px}#hud button{min-height:34px}
+ #panel{gap:3px;padding:3px 5px 7px}#tip{font-size:12px;min-height:0;line-height:1.3}
+ #bank{min-height:38px;gap:6px}#gold{font-size:21px}.go1{min-height:38px}
+ #hand{grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+ .card{height:48px;border-radius:8px;box-shadow:0 2px 0 #b98a45;padding:1px}
+ .card canvas{top:0;width:34px;height:34px;margin-left:-17px}
+ .card span{font-size:10px;letter-spacing:-.9px;line-height:1}
+ .card em{left:0;top:0;min-width:0;padding:0 2px;font-size:9.5px;line-height:13px;border-radius:7px}
+ .card.sel{transform:translateY(-5px)}
+ #zoomTip{display:block}#frame{background:#c99a40}
+}
+#zoomTip{display:none;position:absolute;left:6px;bottom:6px;z-index:4;padding:3px 9px;border-radius:10px;background:#0a2d31cc;color:#f7dfae;font-size:12px;pointer-events:none;transition:opacity .6s}
+#zoomBack{display:none;position:absolute;right:6px;bottom:6px;z-index:4;min-height:34px;padding:0 12px;border-radius:10px;background:#0a2d31dd;color:#ffe28a;font-size:14px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -98,7 +114,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <button id="bPau" aria-pressed="false">멈춤</button>
   <span id="gbar" aria-hidden="true"><i></i></span>
  </header>
- <main id="stage"><div id="frame">
+ <main id="stage"><div id="frame"><div id="zoomTip">두 손가락 벌리기 = 확대 · 한 손가락 끌기 = 이동</div><button id="zoomBack">전체 보기</button>
   <canvas id="cv" aria-label="게임 화면"></canvas>
   <button id="call" hidden></button>
   <div id="pop" hidden><b id="pName"></b><div id="pTech"><button id="bT1"><i></i><span></span></button><button id="bT2"><i></i><span></span></button></div><div id="pSol"><button id="bMar"><i></i><span></span></button><button id="bZea"><i></i><span></span></button><button id="bMut"><i></i><span></span></button></div><div id="pMode"><button id="bMode"></button></div><div><button id="bUp"></button><button id="bSell"></button></div></div>
@@ -729,7 +745,26 @@ const screen=()=>{const o=$('over');o.hidden=S.mode==='play'&&!ask;if(o.hidden)r
  o.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{pick=b.dataset.d;screen()});
  const bk=o.querySelector('.back');if(bk)bk.onclick=()=>{ask=0;S.pause=was0;screen()};
  o.querySelector('.go').onclick=()=>{wake();ask=0;S=fresh('play',pick);fx=[];sel=-1;info=0;screen();toast('본진이 무너지면 집니다. 강 건너 적 망루는 파도마다 도깨비를 더 내보냅니다. 마린·질럿·뮤탈을 출격시켜 부수면 그 땅에 타워를 세울 수 있습니다',5600)}};
-const fit=()=>{const st=$('stage'),w=st.clientWidth-32,h=st.clientHeight-32,s=Math.max(.2,Math.min(w/W,h/H));$('frame').style.width=W*s+12+'px';$('frame').style.height=H*s+12+'px';const d=Math.min(2,devicePixelRatio||1);scale=s*d;cv.width=W*scale;cv.height=H*scale;paint();draw()};
+/* 핸드폰 확대·이동: 두 손가락 = 확대, 한 손가락 끌기 = 이동, 살짝 누르기 = 원래 누르기(손을 뗄 때 전달).
+   캔버스를 CSS로 키우고 옮기며, 누르기 좌표는 getBoundingClientRect 로 그대로 맞습니다 */
+let zm=1,zx=0,zy=0,pz=null,pan=null,rzT=0,pass=false;const tp=new Map();
+const zApply=()=>{const f=$('frame'),FW=f.clientWidth,FH=f.clientHeight,w0=cv.offsetWidth,h0=cv.offsetHeight;zm=Math.max(1,Math.min(2.6,zm));const cw=w0*zm,ch=h0*zm;
+ zx=cw<=FW?(FW-cw)/2:Math.min(0,Math.max(FW-cw,zx));zy=ch<=FH?(FH-ch)/2:Math.min(0,Math.max(FH-ch,zy));
+ cv.style.transformOrigin='0 0';cv.style.transform=`translate(${zx}px,${zy}px) scale(${zm})`;$('zoomBack').style.display=zm>1.001?'block':'none'};
+const zRes=()=>{clearTimeout(rzT);rzT=setTimeout(fit,180)};
+const zOrigin=()=>{const f=$('frame').getBoundingClientRect(),b=$('frame').clientLeft;return{x:f.left+b,y:f.top+b}};
+cv.addEventListener('pointerdown',e=>{if(pass||e.pointerType!=='touch')return;e.stopImmediatePropagation();tp.set(e.pointerId,{x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,zx,zy,mv:0});
+ if(tp.size===2){const[a,b]=[...tp.values()];pz={d:Math.max(20,Math.hypot(a.x-b.x,a.y-b.y)),z:zm,mx:(a.x+b.x)/2,my:(a.y+b.y)/2,zx,zy};pan=null;for(const q of tp.values())q.mv=1;sel=-1;ptr=null;$('zoomTip').style.opacity=0}},true);
+addEventListener('pointermove',e=>{const q=tp.get(e.pointerId);if(!q)return;q.x=e.clientX;q.y=e.clientY;
+ if(pz&&tp.size>=2){const[a,b]=[...tp.values()],o=zOrigin(),z=Math.max(1,Math.min(2.6,pz.z*Math.hypot(a.x-b.x,a.y-b.y)/pz.d)),mx=(a.x+b.x)/2-o.x,my=(a.y+b.y)/2-o.y,ux=(pz.mx-o.x-pz.zx)/pz.z,uy=(pz.my-o.y-pz.zy)/pz.z;zm=z;zx=mx-ux*z;zy=my-uy*z;zApply();return}
+ if(tp.size===1&&sel<0&&(q.mv||Math.hypot(q.x-q.x0,q.y-q.y0)>12)){q.mv=1;zx=q.zx+q.x-q.x0;zy=q.zy+q.y-q.y0;zApply()}},{passive:true});
+const tpEnd=e=>{const q=tp.get(e.pointerId);if(!q)return;tp.delete(e.pointerId);
+ if(pz){if(tp.size<2){pz=null;if(zm<1.06)zm=1;zApply();zRes()}return}
+ if(!q.mv&&e.type==='pointerup'){pass=true;try{cv.dispatchEvent(new PointerEvent('pointerdown',{clientX:q.x0,clientY:q.y0,pointerType:'touch',pointerId:e.pointerId,isPrimary:true,bubbles:true}))}finally{pass=false}}};
+addEventListener('pointerup',tpEnd);addEventListener('pointercancel',tpEnd);
+$('zoomBack').onclick=e=>{e.stopPropagation();zm=1;zApply();zRes()};
+setTimeout(()=>{$('zoomTip').style.opacity=0},9000);
+const fit=()=>{const st=$('stage'),ph=innerWidth<=520&&innerHeight>innerWidth,m=ph?12:32,bw=ph?6:12,w=st.clientWidth-m,h=st.clientHeight-m,s=Math.max(.2,Math.min(w/W,h/H));$('frame').style.width=(ph?w:W*s)+bw+'px';$('frame').style.height=(ph?h:H*s)+bw+'px';cv.style.width=W*s+'px';cv.style.height=H*s+'px';const d=Math.min(2,devicePixelRatio||1);scale=Math.min(s*d*zm,Math.max(s*d,1.4));cv.width=W*scale;cv.height=H*scale;paint();draw();zApply()};
 const sized=new ResizeObserver(fit);sized.observe($('stage'));
 
 /* ───────── 조작 ───────── */
