@@ -126,7 +126,7 @@ const CARDS={
  grd:{n:'병사',c:50,tip:'방패 든 병사들이 저절로 나와 길목을 몸으로 막습니다'},
  brk:{n:'배럭',c:120,tip:'마린, 질럿, 하늘 나는 뮤탈을 길러 종류별로 출격'},
  mine:{n:'채굴',c:60,
-tip:'본진 말고 광물밭에 채굴타워를 더 세웁니다. 길가 광물밭(멀티)은 1.5배 캐지만 도둑도깨비가 먼저 노립니다'}};
+tip:'본진 말고 광물밭에 채굴타워를 더 세웁니다. 멀티(길 모이는 곳의 광물밭)는 1.5배 캡니다'}};
 const KEYS=Object.keys(CARDS).filter(k=>k!=='snp'),MAXL=5,LV=[0,1,1.6,2.4,3.5,5],TLV=[0,1,2.2,3.8,6,9],ILV=[0,1,1.3,1.7,2.2,2.8],SLV=[0,1,1.9,3.2,5,7.5],UPC=[0,1.45,2.15,3.15,4.3],UPB=[0,1,1.5,2.2,3],L1=.6,/* L1: 1단계 타워 힘 배수 */SELL=.7;
 const LZ={d:8,cd:.42,r:175,v:1000};/* 아처를 레이저로 바꾸면: 공격력, 쏘는 간격, 사거리, 광선탄 속도. 약하지만 빠르게 연사하고 하늘은 못 맞힘 */
 const BOLT={v:950,ar:.5,push:5};/* 석궁 화살: 날아가는 속도, 단단한 적의 방어를 뚫는 비율, 맞으면 뒤로 밀리는 거리 */
@@ -148,7 +148,7 @@ const FOES={
  run:{n:'날쌘도깨비',hp:32,v:96,d:4,r:15,l:1,g:15,tip:'아주 빠릅니다. 병사타워로 길을 막으세요'},
  rock:{n:'바위도깨비',hp:250,v:32,d:16,r:25,l:2,ar:7,g:68,tip:'단단해서 레이저가 잘 안 먹힙니다. 인페르노와 석궁으로'},
  kite:{n:'연도깨비',hp:62,v:58,d:0,r:18,l:1,fly:1,g:30,tip:'하늘로 옵니다. 석궁과 터렛이 맞힙니다'},
- thief:{n:'도둑도깨비',hp:80,v:64,d:4,r:16,l:1,g:26,raid:1,tip:'길을 벗어나 채굴기지로 달려가 자폭합니다. 다른 도깨비가 본진에 닿을 때처럼 기지가 깎이고 일꾼도 하나 잃습니다. 채굴기지가 모두 무너지면 집니다'},
+ thief:{n:'도둑도깨비',hp:80,v:64,d:4,r:16,l:1,g:26,raid:1,tip:'길을 벗어나 본진으로 달려가 자폭합니다. 다른 도깨비가 본진에 닿을 때처럼 기지가 깎이고 일꾼도 하나 잃습니다. 본진이 무너지면 집니다'},
  wisp:{n:'도깨비불',hp:64,v:54,d:5,r:18,l:1,g:23,tip:'터지면 작은 불 셋으로 갈라집니다. 대포가 좋습니다'},
  mini:{n:'작은 불',hp:20,v:74,d:3,r:11,l:1,g:3},
  king:{n:'대왕도깨비',hp:2600,v:21,d:40,r:42,l:10,ar:5,g:450,tip:'꼬마들을 계속 불러냅니다. 본진에 닿으면 자폭해 10을 깎습니다'}};
@@ -296,14 +296,14 @@ const mvTo=(e,x,y,v)=>{const dx=x-e.x,dy=y-e.y,d=Math.hypot(dx,dy)||1;e.x+=dx/d*
 const hitBase=(t,d,thief)=>{shake=Math.max(shake,8);snd('hurt');if(thief&&t.w.length){t.w.pop();puff(t.x,t.y-24,'#ff6b52',10)}if(t.main)S.life=Math.max(0,S.life-d);else t.hp-=d;
  const hp=t.main?S.life:t.hp,mx=t.main?LIFE:t.mx;word(t.x,t.y-(t.main?130:66),`자폭! ${t.main?'본진':'기지'} ${Math.max(0,Math.round(hp/mx*100))}%`,'#ff9d94',22);
  if(hp<=0){boom(t.x,t.y-20,70,'#ffb03a','#fff3d6');shake=12;snd('gun');S.tw=S.tw.filter(q=>q!==t);
-  if(!S.tw.some(q=>q.k==='mine')){S.why='base';end('lose')}else{word(t.x,t.y-50,t.main?'본진이 무너졌습니다! 남은 채굴기지를 지키세요':'채굴기지가 무너졌습니다','#ff9d94',24);toast(t.main?'본진이 무너졌습니다. 채굴기지가 모두 무너지면 집니다':'채굴기지가 무너졌습니다',2600)}}};
+  if(t.main||!S.tw.some(q=>q.k==='mine')){S.why='base';end('lose')}else{word(t.x,t.y-50,t.main?'본진이 무너졌습니다! 남은 채굴기지를 지키세요':'채굴기지가 무너졌습니다','#ff9d94',24);toast(t.main?'본진이 무너졌습니다. 채굴기지가 모두 무너지면 집니다':'채굴기지가 무너졌습니다',2600)}}};
 const raid=(e,f,dt)=>{
  if(e.back){const p=at(e.rs,e.o,e.r);if(mvTo(e,p.x,p.y,f.v*dt)<4){e.back=0;e.off=0;return false}return true}
  if(e.done&&!e.off)return false;
  let t=e.raid&&S.tw.find(q=>q.id===e.raid);
  if(!t){if(e.off){e.raid=0;e.back=1;e.done=1;return true}
   if(e.s-S0[e.r]<60)return false;
-  let bd=1e9;for(const q of S.tw)if(q.k==='mine'){const d=Math.hypot(q.x-e.x,q.y-e.y);if(d<(q.main?BASE.r:RAID.r)&&d<bd){bd=d;t=q}}if(!t)return false;e.raid=t.id;e.rs=e.s;e.off=1;e.rt=RAID.cd}
+  let bd=1e9;for(const q of S.tw)if(q.main){const d=Math.hypot(q.x-e.x,q.y-e.y);if(d<BASE.r&&d<bd){bd=d;t=q}}if(!t)return false;e.raid=t.id;e.rs=e.s;e.off=1;e.rt=RAID.cd}
  if(mvTo(e,t.x,t.y+10,f.v*dt)>24)return true;
  e.hp=0;boom(e.x,e.y-14,46,'#ff6b52','#ffd25e');hitBase(t,f.l,f.raid);return true};
 const throwAt=(e,dt)=>{e.tt=(e.tt??Math.random()*THROW.cd)-dt;if(e.tt>0)return;let tg=null,bd=1e9;
@@ -665,10 +665,10 @@ const screen=()=>{const o=$('over');o.hidden=S.mode==='play'&&!ask;if(o.hidden)r
  const picks=`<div class="row" role="group" aria-label="난이도">${Object.entries(DIFF).map(([k,d])=>`<button data-d="${k}" aria-pressed="${k===pick}">${d.n}${best[k]?` (별 ${best[k]})`:''}</button>`).join('')}</div>`;
  if(ask)o.innerHTML=`<h1>다시 할까요?</h1><p>지금 판은 사라지고 처음부터 시작합니다.</p>${picks}<div class="row"><button class="go">다시 하기</button><button class="back">계속하기</button></div>`;
  else if(S.mode==='title')o.innerHTML=`<h1>길목대장</h1><p>도깨비 떼가 산길을 내려옵니다. 파도 열 번을 막고 채굴기지를 지키세요.</p>${picks}<button class="go">시작하기</button><p>카드를 끌어 놓아 타워를 세우고, 타워를 누르면 강화합니다.<br>도깨비를 잡거나 광물을 캐면 돈이 들어옵니다.<br>병사타워는 저절로 길목을 막고, 배럭의 마린, 질럿, 뮤탈은 모아서 출격시킵니다.<br>출격한 유닛은 길을 거슬러 나아가며 싸우고, 길 끝에 닿으면 떠납니다.</p>`;
- else{const w=S.mode==='win',n=w?starsOf(S.life):0,m=Math.floor(S.time/60),s=Math.floor(S.time%60);o.innerHTML=`<h1>${w?'기지를 지켰다!':'채굴기지가 모두 무너졌다'}</h1><div id="stars">${starSvg(n)}</div><p>${DIFF[S.diff].n} · ${w?`본진 ${gateP()}% 남음`:`${S.wave}번째 파도까지`} · ${m}분 ${s}초<br>번 돈: 도깨비 ${S.kills}마리 잡아서 ${S.won}, 채굴로 ${S.dug}${S.shot?`, 저격으로 ${S.shot}`:''}${S.early?`, 일찍 불러서 ${S.early}`:''}</p>${picks}<button class="go">다시 하기</button>`}
+ else{const w=S.mode==='win',n=w?starsOf(S.life):0,m=Math.floor(S.time/60),s=Math.floor(S.time%60);o.innerHTML=`<h1>${w?'기지를 지켰다!':'본진이 무너졌다'}</h1><div id="stars">${starSvg(n)}</div><p>${DIFF[S.diff].n} · ${w?`본진 ${gateP()}% 남음`:`${S.wave}번째 파도까지`} · ${m}분 ${s}초<br>번 돈: 도깨비 ${S.kills}마리 잡아서 ${S.won}, 채굴로 ${S.dug}${S.shot?`, 저격으로 ${S.shot}`:''}${S.early?`, 일찍 불러서 ${S.early}`:''}</p>${picks}<button class="go">다시 하기</button>`}
  o.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{pick=b.dataset.d;screen()});
  const bk=o.querySelector('.back');if(bk)bk.onclick=()=>{ask=0;S.pause=was0;screen()};
- o.querySelector('.go').onclick=()=>{wake();ask=0;S=fresh('play',pick);fx=[];sel=-1;info=0;screen();toast('채굴기지가 모두 무너지면 집니다. 도둑도깨비에게서 일꾼과 기지를 지키세요',4200)}};
+ o.querySelector('.go').onclick=()=>{wake();ask=0;S=fresh('play',pick);fx=[];sel=-1;info=0;screen();toast('본진(파란 깃발)이 무너지면 집니다. 도둑도깨비에게서 일꾼과 본진을 지키세요',4200)}};
 const fit=()=>{const st=$('stage'),w=st.clientWidth-32,h=st.clientHeight-32,s=Math.max(.2,Math.min(w/W,h/H));$('frame').style.width=W*s+12+'px';$('frame').style.height=H*s+12+'px';const d=Math.min(2,devicePixelRatio||1);scale=s*d;cv.width=W*scale;cv.height=H*scale;paint();draw()};
 const sized=new ResizeObserver(fit);sized.observe($('stage'));
 
