@@ -155,7 +155,7 @@ const WAVES=[
  [['imp',22,.42,0],['wisp',6,1.4,4]],
  [['rock',5,2,0],['run',12,.6,3],['kite',7,1,6]],
  [['king',1,1,0],['imp',14,1,3],['wisp',7,1.8,6],['rock',3,4,8]]];
-const DIFF={easy:{n:'쉬움',m:1.1,g:.18},mid:{n:'보통',m:1.9,g:.5},hard:{n:'어려움',m:2.6,g:.645}};
+const DIFF={easy:{n:'쉬움',m:1.1,g:.18},mid:{n:'보통',m:1.8,g:.5},hard:{n:'어려움',m:2.55,g:.645}};
 const GAP=23,GOLD=220;
 
 
@@ -172,13 +172,13 @@ const LEN=P[P.length-1][2];
 const at=(s,o=0)=>{s=Math.max(0,Math.min(LEN-.1,s));let a=0,b=P.length-1;while(b-a>1){const m=a+b>>1;P[m][2]<=s?a=m:b=m}
  const p=P[a],q=P[b],f=(s-p[2])/(q[2]-p[2]||1),an=Math.atan2(q[1]-p[1],q[0]-p[0]);return{x:p[0]+(q[0]-p[0])*f-Math.sin(an)*o,y:p[1]+(q[1]-p[1])*f+Math.cos(an)*o,an}};
 const near=(x,y)=>{let d=1e9,s=0;for(const p of P){const e=(p[0]-x)**2+(p[1]-y)**2;if(e<d){d=e;s=p[2]}}return{d:Math.sqrt(d),s}};
-const TREES=[[38,70,1],[62,262,0],[30,345,1],[52,470,0],[285,52,0],[440,44,1],[640,60,0],[690,160,1],[668,268,1],[690,420,0],[655,500,1],[510,822,0],[640,838,0]];
+const TREES=[[38,70,1],[62,262,0],[30,345,1],[52,470,0],[285,52,0],[440,44,1],[640,60,0],[690,160,1],[668,268,1],[690,420,0],[655,500,1]];
 /* 우리 기지의 광물밭 두 곳: x,y 는 채굴타워 자리, g 는 광물 */
 const FIELDS=[{x:172,y:722,g:[[60,682],[46,734],[70,786],[104,650],[128,806]]},{x:634,y:662,g:[[690,590],[700,640],[702,694],[688,748],[640,772]]}];
 
-/* 배럭 터 두 곳. 병사들은 그 사이에 모였다가 EXIT 에서 길로 나갑니다 */
-const CAMPS=[{x:252,y:662},{x:458,y:662}],EXIT=near(440,745).s;
-const slot=(b,i)=>({x:(b.x<355?290:368)+(i%3)*28,y:630+(i/3|0)*20+(i%3)*3});
+/* 배럭 터 두 곳: 양쪽 채굴기지 아래, 성벽 앞. 병사들은 배럭 옆에 모였다가 성문 앞 길 시작점(EXIT)에서 길로 나갑니다 */
+const CAMPS=[{x:200,y:832},{x:600,y:832}],EXIT=LEN-75;
+const slot=(b,i)=>({x:b.x+(b.x<355?46:-46)+(b.x<355?1:-1)*(i%4)*21,y:802+(i/4|0)*17+(i%2)*3});
 
 /* ───────── 상태: 전부
  단순한 값이라 그대로 저장됩니다 ───────── */
@@ -253,11 +253,13 @@ const stepBarrack=(t,dt)=>{if(!t.q.length){t.p=0;return}t.p+=dt/SOL[t.q[0]].t;if
 const sortie=k=>{if(S.mode!=='play')return false;const a=army(),r0=a.filter(u=>!u.out&&(!k||u.k===k));let room=ROAD-a.filter(u=>u.k==='mar'&&u.out).length;const w=r0.filter(u=>u.k!=='mar'||room-->0),nm=k?SOL[k].n+' ':'',left=r0.length-w.length;
  if(!w.length){if(left){toast(`길에 마린이 ${ROAD}명 있습니다. 자리가 나면 보내세요`,1500);snd('no')}return false}
  for(const u of w){u.out=1;let n=0;while(a.some(q=>q!==u&&q.k===u.k&&q.out&&q.n2===n))n++;u.n2=n;u.o=(n%4)*15-22;u.w=Math.min(3,n>>2)*22}toast(nm+w.length+'명 출격!'+(w.length>1?` 뭉쳐 있으면 공격력 +${Math.round(Math.min(MORALE.max,w.length-1)*MORALE.up*100)}%`:'')+(left?` 마린 ${left}명은 대기 (길에 ${ROAD}명까지)`:''),1800);snd('horn');return true};
-/* 도깨비들이 멀리서 쏘는 마린과 하늘의 뮤탈에게 돌을 던진다. 여럿이면 더 자주 */
-const pelt=(u,K,dt,R)=>{u.ht=(u.ht??.8)-dt;if(u.ht>0)return;let n=0,st=null,sd=R;for(const e of S.e){if(e.hp<=0||e.s<10||e.stun>0)continue;const q=Math.hypot(e.x-u.x,e.y-u.y);if(q<R){n++;if(q<sd){sd=q;st=e}}}if(!st)return;
- u.ht=1/Math.min(3,n);st.hit=1;puff(st.x,st.y-14,'#e8dcc0',2,50);S.sh.push({k:'t',x:st.x,y:st.y-12,to:u.id,d:Math.max(5,FOES[st.k].d)*K.soft*(.8+.2*DIFF[S.diff].m)*(1+MORALE.hurt*(S.wave-1))})};
+/* 막히지 않은 도깨비는 가장 가까운 우리 유닛(질럿·마린·뮤탈)에게 돌을 던진다. 그래서 앞장선 질럿이 먼저 맞는다 */
+const THROW={cd:.45,r:135,air:110};/* 도깨비 한 마리가 던지는 간격(초), 닿는 거리, 하늘의 뮤탈까지 닿는 거리 */
+const throwAt=(e,dt)=>{e.tt=(e.tt??Math.random()*THROW.cd)-dt;if(e.tt>0)return;let tg=null,bd=1e9;
+ for(const u of S.u){if(!u.out||u.hp<=0||u.k==='grd')continue;const q=Math.hypot(e.x-u.x,e.y-u.y);if(q<(u.k==='mut'?THROW.air:THROW.r)&&q<bd){bd=q;tg=u}}
+ if(!tg){e.tt=.15;return}e.tt=THROW.cd;e.hit=1;puff(e.x,e.y-14,'#e8dcc0',2,50);S.sh.push({k:'t',x:e.x,y:e.y-12,to:tg.id,d:Math.max(5,FOES[e.k].d)*(SOL[tg.k].soft||1)*(.8+.2*DIFF[S.diff].m)*(1+MORALE.hurt*(S.wave-1))})};
 const stepSol=(u,dt)=>{const K=SOL[u.k];u.at-=dt;u.sw=Math.max(0,u.sw-dt*4);u.fl=Math.max(0,(u.fl||0)-dt);let tg=null,bd=1e9;
- if(u.out&&K.soft)pelt(u,K,dt,135);const pw=()=>K.d*LV[u.l]*spirit(u),L=K.r||75;
+ const pw=()=>K.d*LV[u.l]*spirit(u),L=K.r||75;
  if(u.out)for(const e of S.e){const f=FOES[e.k];if(e.hp<=0||e.s<(K.r?40:88)||(f.fly&&!K.air))continue;const d=Math.hypot(e.x-u.x,e.y-u.y)-f.r*.5;if(d<L&&d<bd){bd=d;tg=e}}
  const go=(x,y,v)=>{const d=Math.hypot(x-u.x,y-u.y),m=v*dt;if(d<=m){u.x=x;u.y=y;return true}if(Math.abs(x-u.x)>3)u.f=x>u.x?1:-1;u.x+=(x-u.x)/d*m;u.y+=(y-u.y)/d*m;u.wk=(u.wk||0)+dt;return false};
  if(tg){u.f=tg.x>u.x?1:-1;const d=Math.hypot(tg.x-u.x,tg.y-u.y);
@@ -286,7 +288,7 @@ const stepMut=(u,dt)=>{const K=SOL.mut;u.at-=dt;u.sw=Math.max(0,u.sw-dt*4);u.fl=
  else{u.s-=K.v*dt;if(u.s<=GONE){u.hp=0;return}const p=at(u.s,u.o*1.6);if(Math.abs(p.x-u.x)>.2)u.f=p.x>u.x?1:-1;u.x=p.x;u.y=p.y}
  if(tg)u.f=tg.x>u.x?1:-1;
  if(tg&&u.at<=0){u.at=K.cd;u.sw=1;S.sh.push({k:'g',x:u.x+u.f*8,y:u.y-24,to:tg.id,d:K.d*LV[u.l]*spirit(u),n:K.hop,hit:[]});snd('mut')}
- pelt(u,K,dt,110)};
+};
 const step=dt=>{
 S.time+=dt;
  if(S.wave<WAVES.length){S.wt-=dt;if(S.wave&&!S.e.length&&!S.q.length)S.wt=Math.min(S.wt,6);if(S.wt<=0)callWave()}
@@ -301,7 +303,7 @@ S.time+=dt;
   if(e.stun<=0){
    if(!f.fly&&!e.b&&e.s>85)for(const u of bl)if(u.hp>0&&u.n<SOL[u.k].cap&&(u.x-e.x)**2+(u.y-e.y)**2<(26+f.r)**2){e.b=u.id;u.n++;break}
    if(e.b){const u=by[e.b];e.at-=dt;if(e.at<=0&&u.hp>0){e.at=1;e.hit=1;u.hp-=f.d*(.8+.2*DIFF[S.diff].m)*(1+MORALE.hurt*(S.wave-1));u.fl=.12;if(u.hp<=0)puff(u.x,u.y-12,'#fff3d6',10)}}
-   else e.s+=f.v*dt}
+   else{e.s+=f.v*dt;if(e.s>=10)throwAt(e,dt)}}
   e.hit=Math.max(0,(e.hit||0)-dt*4);
   if(e.k==='king'){e.sm-=dt;if(e.sm<=0){e.sm=7;for(const i of[-1,1])add('imp',e.s+30,i*14);ring(e.x,e.y,60,'#ffb199')}}
   const p=at(e.s,e.o);e.x=p.x;e.y=p.y;
@@ -324,12 +326,13 @@ const PADS={mine:FIELDS,brk:CAMPS};
 const padAt=(k,x,y)=>{let b=null,d=k==='mine'?140:105;for(const f of PADS[k]||[]){const e=Math.hypot(f.x-x,f.y-y);if(e<d){d=e;b=f}}return b};
 const onPad=f=>S.tw.find(t=>t.x===f.x&&t.y===f.y);
 const why=(k,x,y)=>{if(x<0||y<0||x>W||y>H)return'들판 안에 놓아 주세요';
- if(PADS[k]){const f=padAt(k,x,y),m=k==='mine';return!f?(m?'채굴타워는 광물 곁에만 세울 수 있습니다':'배럭은 성문 앞 빈 터에만 세울 수 있습니다'):onPad(f)?(m?'이미 있습니다. 채굴타워를 눌러 일꾼을 늘리세요':'이미 있습니다. 배럭을 눌러 병사를 기르세요'):''}
+ if(PADS[k]){const f=padAt(k,x,y),m=k==='mine';return!f?(m?'채굴타워는 광물 곁에만 세울 수 있습니다':'배럭은 채굴기지 아래 빈 터에만 세울 수 있습니다'):onPad(f)?(m?'이미 있습니다. 채굴타워를 눌러 일꾼을 늘리세요':'이미 있습니다. 배럭을 눌러 병사를 기르세요'):''}
 
+ if(CAMPS.some(f=>Math.hypot(f.x-x,f.y-y)<48))return'배럭 터에는 배럭만 세울 수 있습니다';
  const s=S.tw.find(t=>Math.hypot(t.x-x,t.y-y)<40);if(s)return s.k===k?'강하게 하려면 타워를 누르세요':'다른 타워와 너무 가깝습니다';
  if(near(x,y).d<50)return'길 위에는 세울 수 없습니다';
  if(k==='grd'&&near(x,y).d>GUARD.far)return'길에서 너무 멉니다. 길 가까이에 세우세요';
- if(x<26||x>W-26||y<44||y>H-92)return'가장자리에는 세울 수 없습니다';
+ if(x<26||x>W-26||y<44||y>H-40)return'가장자리에는 세울 수 없습니다';
  if(x>195&&x<515&&y>615&&y<725)return'병사들이 모이는 자리입니다';
  if(FIELDS.some(f=>Math.hypot(f.x-x,f.y-y)<52||f.g.some(g=>Math.hypot(g[0]-x,g[1]-y)<38)))return'광물을 캐는 자리입니다';
  if(TREES.some(t=>Math.hypot(t[0]-x,t[1]-y)<34))return'나무가 있는 자리입니다';return''};
@@ -483,17 +486,13 @@ const paint=()=>{bg=document.createElement('canvas');bg.width=W*scale;bg.height=
  const way=(w,col,dy=0)=>{c.strokeStyle=col;c.lineWidth=w;c.lineJoin=c.lineCap='round';c.beginPath();P.forEach((p,i)=>i?c.lineTo(p[0],p[1]+dy):c.moveTo(p[0],p[1]+dy));c.stroke()};
  way(82,'#a8651f',5);way(78,'#c98a3a');way(68,'#f8e4b6');way(40,'#fdf0cf');
  for(let i=0;i<90;i++){const p=at(rnd()*LEN,(rnd()-.5)*58);el(c,p.x,p.y,2+rnd()*3,1.5+rnd()*2,i%3?'#e0bd80':'#fff8e4')}
- for(let i=0;i<230;i++){const x=rnd()*W,y=rnd()*(H-70);if(near(x,y).d<48||FIELDS.some(f=>Math.hypot(f.x-x,f.y-y)<52))continue;const k=rnd();if(k<.72){const l=7+rnd()*8;for(const a of[-4,0,4])ln(c,x,y,x+a,y-l+Math.abs(a)*.6,1.8,k<.36?'#b3742a':'#f8dc8f')}else if(k<.88){el(c,x,y,3,3,'#fff3d6');el(c,x,y,1.3,1.3,'#d8452e')}else{el(c,x+2,y+2,8,5,'#a8651f88');orb(c,x,y,7,5,'#c5b9a6','#8b8378','#ece3d2')}}
+ for(let i=0;i<230;i++){const x=rnd()*W,y=rnd()*(H-12);if(near(x,y).d<48||FIELDS.some(f=>Math.hypot(f.x-x,f.y-y)<52))continue;const k=rnd();if(k<.72){const l=7+rnd()*8;for(const a of[-4,0,4])ln(c,x,y,x+a,y-l+Math.abs(a)*.6,1.8,k<.36?'#b3742a':'#f8dc8f')}else if(k<.88){el(c,x,y,3,3,'#fff3d6');el(c,x,y,1.3,1.3,'#d8452e')}else{el(c,x+2,y+2,8,5,'#a8651f88');orb(c,x,y,7,5,'#c5b9a6','#8b8378','#ece3d2')}}
  for(const[x,y,k]of[...TREES].sort((a,b)=>a[1]-b[1]))if(y<800)tree(c,x,y+16,k);
  for(const f of FIELDS){el(c,f.x,f.y,26,13,'#b98a4599');for(const[x,y]of f.g){el(c,x+3,y+2,23,9,'#7a4a1a66');gem(c,x,y,.95)}}
- /* 성벽과 성문 */
- c.fillStyle='#7a4a1a55';c.fillRect(0,836,W,12);
- c.fillStyle='#9b9184';c.fillRect(0,842,W,58);c.fillStyle='#d3c8b4';c.fillRect(0,838,W,9);
- for(let r=0;r<4;r++)for(let x=-(r%2)*22;x<W;x+=44){c.fillStyle=['#b7ac9b','#aca190','#c2b8a7'][(x/22+r*2)%3|0]||'#b7ac9b';c.beginPath();c.roundRect(x+1.5,849+r*14,41,12,3);c.fill()}
- for(let x=8;x<W;x+=40)if(Math.abs(x+12-360)>105){c.fillStyle='#8b8073';c.fillRect(x+3,822,25,18);c.fillStyle='#cfc4b0';c.fillRect(x,820,25,19)}
  for(const[x,y,k]of TREES)if(y>=800)tree(c,x,y+10,k)};
 /* 성문: 길을 가리지 않게 가운데는 낮은 문, 지붕은 양옆 망루에만 */
-const gate=c=>{c.save();c.translate(360,0);c.fillStyle='#8b8073';c.fillRect(-60,826,120,74);c.fillStyle='#cfc4b0';c.fillRect(-60,826,96,74);for(let r=0;r<5;r++)ln(c,-58,840+r*14,58,840+r*14,1.5,'#a3998a');
+const GK=.62;/* 성문 크기 */
+const gate=c=>{c.save();c.translate(360,900);c.scale(GK,GK);c.translate(0,-900);c.fillStyle='#8b8073';c.fillRect(-60,826,120,74);c.fillStyle='#cfc4b0';c.fillRect(-60,826,96,74);for(let r=0;r<5;r++)ln(c,-58,840+r*14,58,840+r*14,1.5,'#a3998a');
  c.fillStyle='#241208';c.beginPath();c.moveTo(-38,900);c.lineTo(-38,870);c.arc(0,870,38,Math.PI,0);c.lineTo(38,900);c.fill();
  const dmg=1-S.life/LIFE;for(const s of[-1,1]){c.fillStyle=s<0?'#c23a26':'#9c2716';c.beginPath();c.moveTo(s*2,900);c.lineTo(s*2,838);c.quadraticCurveTo(s*31,841,s*34,873);c.lineTo(s*34,900);c.fill();for(const y of[856,871,886])for(const x of[10,19,28])el(c,s*x,y,2.1,2.1,'#f4b73f')}
  if(dmg>.2){ln(c,-24,854,-14,868,3,'#241208');ln(c,-14,868,-22,884,3,'#241208')}if(dmg>.5){ln(c,12,848,24,864,3,'#241208');ln(c,24,864,14,884,3,'#241208')}
@@ -618,12 +617,12 @@ const loop=n=>{const d=Math.min(.1,(n-prev)/1000||0);prev=n;const run=S.mode==='
  if(run){acc+=d*spd;while(acc>=DT&&S.mode==='play'){step(DT);acc-=DT}}
  for(const f of fx){f.t+=d;if(f.k==='p'&&f.t>=0){f.x+=f.vx*d;f.y+=f.vy*d;f.vy+=(f.g??420)*d}}fx=fx.filter(f=>f.t<f.T);
  draw();ui();requestAnimationFrame(loop)};
-const start=d=>{if(d&&d.tw&&d.mode==='play'&&d.gold>=0){S=d;S.u=S.u.filter(u=>SOL[u.k]);S.pause=true}else{const T=(k,x,y,l,o)=>S.tw.push({id:S.id+++90,k,x,y,l,cd:0,an:-.6,...o});T('bow',290,268,4);T('snp',440,270,5,{an:-2.6});T('gun',270,470,5,{an:-2.5});T('inf',440,470,4,{heat:.8});T('brk',252,662,1,{q:[],p:0});for(const[k,b,i]of[['zea',0,0],['zea',0,1],['mar',0,2],['mar',0,3],['mar',0,4]]){const p=slot(CAMPS[b],i);S.u.push({id:S.id++,k,b:0,l:1,i,x:p.x,y:p.y,hx:p.x,hy:p.y,o:0,at:0,f:1,sw:0,out:0,r:0,s:EXIT,hp:SOL[k].hp})}T('mine',172,722,1
+const start=d=>{if(d&&d.tw&&d.mode==='play'&&d.gold>=0){S=d;S.u=S.u.filter(u=>SOL[u.k]);S.pause=true}else{const T=(k,x,y,l,o)=>S.tw.push({id:S.id+++90,k,x,y,l,cd:0,an:-.6,...o});T('bow',290,268,4);T('snp',440,270,5,{an:-2.6});T('gun',270,470,5,{an:-2.5});T('inf',440,470,4,{heat:.8});T('brk',CAMPS[0].x,CAMPS[0].y,1,{q:[],p:0});for(const[k,b,i]of[['zea',0,0],['zea',0,1],['mar',0,2],['mar',0,3],['mar',0,4]]){const p=slot(CAMPS[b],i);S.u.push({id:S.id++,k,b:0,l:1,i,x:p.x,y:p.y,hx:p.x,hy:p.y,o:0,at:0,f:1,sw:0,out:0,r:0,s:EXIT,hp:SOL[k].hp})}T('mine',172,722,1
 ,{w:[{p:.2,c:0},{p:.5,c:1},{p:.8,c:3}]});T('mine',634,662,1,{w:[{p:.5,c:1},{p:.75,c:3}]});for(const[k,s]of[['imp',330],['imp',380],['run',480],['rock',760],['wisp',930],['kite',610],['king',1330]])add(k,s,0)}screen();requestAnimationFrame(loop)};
 window.claude?.hot?.snapshot?.(()=>S.mode==='play'?S:{});
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 /* 시험용: 화면 없이 빨리 돌려 난이도를 재는 문 */
-window.gilmok={get S(){return S},set S(v){S=v},fresh,step,build,train,sortie,SOL,GUARD,MORALE,CAMPS,LV,upgrade,upCost,sell,why,KEYS,FIELDS,WORK,at,near,LEN,CARDS,FOES,DIFF,early,set quiet(v){quiet=v},set sel(v){sel=v},set info(v){info=v}};
+window.gilmok={THROW,get S(){return S},set S(v){S=v},fresh,step,build,train,sortie,SOL,GUARD,MORALE,CAMPS,LV,upgrade,upCost,sell,why,KEYS,FIELDS,WORK,at,near,LEN,CARDS,FOES,DIFF,early,set quiet(v){quiet=v},set sel(v){sel=v},set info(v){info=v}};
 }
 </script>
 </body>
