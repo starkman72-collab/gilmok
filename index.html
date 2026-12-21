@@ -303,7 +303,7 @@ const raid=(e,f,dt)=>{
  if(mvTo(e,t.x,t.y+10,f.v*dt)>24)return true;
  e.rt-=dt;if(e.rt<=0){e.rt=RAID.cd;e.hit=1;
   if(t.w.length){t.w.pop();puff(t.x,t.y-24,'#ff6b52',10);word(t.x,t.y-66,'일꾼을 잡아갔습니다','#ff9d94',22);snd('hurt')}
-  else{t.hp-=RAID.hit;t.fl=.15;puff(t.x,t.y-30,'#c5b9a6',6);if(t.hp<=0){boom(t.x,t.y-20,60);shake=12;snd('gun');
+  else{t.hp-=RAID.hit;t.fl=.15;puff(t.x,t.y-30,'#c5b9a6',6);if(t.hp<=0){boom(t.x,t.y-20,60,'#ffb03a','#fff3d6');shake=12;snd('gun');
    if(t.main){S.why='base';end('lose')}else{S.tw=S.tw.filter(q=>q!==t);word(t.x,t.y-50,'채굴타워가 무너졌습니다','#ff9d94',24)}e.raid=0;e.back=1;e.done=1}}}return true};
 const throwAt=(e,dt)=>{e.tt=(e.tt??Math.random()*THROW.cd)-dt;if(e.tt>0)return;let tg=null,bd=1e9;
  for(const u of S.u){if(!u.out||u.hp<=0||u.k==='grd')continue;const q=Math.hypot(e.x-u.x,e.y-u.y);if(q<(u.k==='mut'?THROW.air:THROW.r)&&q<bd){bd=q;tg=u}}
