@@ -148,7 +148,7 @@ const FOES={
  run:{n:'날쌘도깨비',hp:32,v:96,d:4,r:15,l:1,g:15,tip:'아주 빠릅니다. 병사타워로 길을 막으세요'},
  rock:{n:'바위도깨비',hp:250,v:32,d:16,r:25,l:2,ar:7,g:68,tip:'단단해서 레이저가 잘 안 먹힙니다. 인페르노와 석궁으로'},
  kite:{n:'연도깨비',hp:62,v:58,d:0,r:18,l:1,fly:1,g:30,tip:'하늘로 옵니다. 석궁과 터렛이 맞힙니다'},
- thief:{n:'도둑도깨비',hp:80,v:64,d:4,r:16,l:1,g:26,raid:1,tip:'길을 벗어나 채굴기지로 달려가 일꾼을 잡아가고 기지를 부숩니다. 본진이 무너지면 집니다'},
+ thief:{n:'도둑도깨비',hp:80,v:64,d:4,r:16,l:1,g:26,raid:1,tip:'길을 벗어나 채굴기지로 달려가 일꾼을 잡아가고 기지를 부숩니다. 채굴기지가 모두 무너지면 집니다'},
  wisp:{n:'도깨비불',hp:64,v:54,d:5,r:18,l:1,g:23,tip:'터지면 작은 불 셋으로 갈라집니다. 대포가 좋습니다'},
  mini:{n:'작은 불',hp:20,v:74,d:3,r:11,l:1,g:3},
  king:{n:'대왕도깨비',hp:2600,v:21,d:40,r:42,l:10,ar:5,g:450,tip:'꼬마들을 계속 불러냅니다. 성문에 닿으면 체력이 10 깎입니다'}};
@@ -304,7 +304,7 @@ const raid=(e,f,dt)=>{
  e.rt-=dt;if(e.rt<=0){e.rt=RAID.cd;e.hit=1;
   if(t.w.length){t.w.pop();puff(t.x,t.y-24,'#ff6b52',10);word(t.x,t.y-66,'일꾼을 잡아갔습니다','#ff9d94',22);snd('hurt')}
   else{t.hp-=RAID.hit;t.fl=.15;puff(t.x,t.y-30,'#c5b9a6',6);if(t.hp<=0){boom(t.x,t.y-20,60,'#ffb03a','#fff3d6');shake=12;snd('gun');
-   if(t.main){S.why='base';end('lose')}else{S.tw=S.tw.filter(q=>q!==t);word(t.x,t.y-50,'채굴타워가 무너졌습니다','#ff9d94',24)}e.raid=0;e.back=1;e.done=1}}}return true};
+   S.tw=S.tw.filter(q=>q!==t);if(!S.tw.some(q=>q.k==='mine')){S.why='base';end('lose')}else{word(t.x,t.y-50,t.main?'본진이 무너졌습니다! 남은 채굴기지를 지키세요':'채굴기지가 무너졌습니다','#ff9d94',24);toast(t.main?'본진이 무너졌습니다. 채굴기지가 모두 무너지면 집니다':'채굴기지가 무너졌습니다',2600)}e.raid=0;e.back=1;e.done=1}}}return true};
 const throwAt=(e,dt)=>{e.tt=(e.tt??Math.random()*THROW.cd)-dt;if(e.tt>0)return;let tg=null,bd=1e9;
  for(const u of S.u){if(!u.out||u.hp<=0||u.k==='grd')continue;const q=Math.hypot(e.x-u.x,e.y-u.y);if(q<(u.k==='mut'?THROW.air:THROW.r)&&q<bd){bd=q;tg=u}}
  if(!tg){e.tt=.15;return}e.tt=THROW.cd;e.hit=1;puff(e.x,e.y-14,'#e8dcc0',2,50);S.sh.push({k:'t',x:e.x,y:e.y-12,to:tg.id,d:Math.max(5,FOES[e.k].d)*(SOL[tg.k].soft||1)*(.8+.2*DIFF[S.diff].m)*(1+MORALE.hurt*(S.wave-1))})};
@@ -406,7 +406,8 @@ const upgrade=t=>{const n=upCost(t);if(!n||S.mode!=='play'||poor(n))return false
  if(t.k==='mine'){t.w.push({p:0,c:t.w.length%FIELDS[0].g.length});word(t.x,t.y-50,'일꾼 +1','#fff')}else{t.l++;if(t.k==='brk'||t.k==='grd')for(const u of armyOf(t)){const h=u.hp/solHp(u);u.l=t.l;u.hp=h*solHp(u)}upFx(t);word(t.x,t.y-78,t.l>=MAXL?'최고 단계!':t.l+'단계!',LC2[t.l],28+t.l*3);snd('up',t.l);return true}
  ring(t.x,t.y,50,'#ffe28a');snd('up');return true};
 const sellOf=t=>Math.floor(t.sp*SELL)+(t.q||[]).reduce((a,k)=>a+SOL[k].c,0);
-const sell=t=>{if(t.main)return false;const g=sellOf(t);S.gold+=g;S.tw=S.tw.filter(q=>q!==t);if(t.k==='grd')S.u=S.u.filter(u=>u.b!==t.id);puff(t.x,t.y-10,'#c5b9a6',16,130);word(t.x,t.y-30,'+'+g,'#ffe28a');snd('put');return true};
+const lastMine=t=>t.main||t.k==='mine'&&S.tw.filter(q=>q.k==='mine').length<2;
+const sell=t=>{if(lastMine(t))return false;const g=sellOf(t);S.gold+=g;S.tw=S.tw.filter(q=>q!==t);if(t.k==='grd')S.u=S.u.filter(u=>u.b!==t.id);puff(t.x,t.y-10,'#c5b9a6',16,130);word(t.x,t.y-30,'+'+g,'#ffe28a');snd('put');return true};
 
 
 /* ───────── 그림: 빛은 왼쪽 위에서 ───────── */
@@ -654,7 +655,7 @@ const ui=()=>{KEYS.forEach((k,i)=>{cardEl[i].classList.toggle('sel',i===sel);car
  const gp=gateP();put($('life'),gp+'%');const gi=$('gbar').firstChild;gi.style.width=gp+'%';gi.style.background=gp>60?'#5fd35a':gp>30?'#f4b73f':'#ff5a3c';put($('wave'),`파도 ${S.wave}/${WAVES.length}`);put($('tip'),tipText());
  const cb=$('call'),on=S.mode==='play'&&S.wave<WAVES.length&&!S.pause;cb.hidden=!on;if(on)put(cb,`다음 파도 ${Math.ceil(S.wt)}초\n${S.wave?`▶ 지금 부르면 +${earlyBonus()}`:'▶ 바로 부르기'}`);
  const t=picked(),b=$('pop');b.hidden=!t||S.mode!=='play'||S.pause||sel>=0;
- if(!b.hidden){const c=upCost(t),m=t.k==='mine';const br=t.k==='brk';$('pSol').hidden=!br;if(br){const n=waitOf(t).length+t.q.length;for(const[i,k]of SB){const m=kindOf(t,k);put($(i).firstChild,`${SOL[k].n} ${SOL[k].c}`);put($(i).lastChild,`${m}/${limOf(k)}`);$(i).disabled=n>=HOLD||kindOf(t,k)>=limOf(k)||S.gold<SOL[k].c}put($('pName'),`배럭 ${t.l}단계 · 대기 ${n}/${HOLD}`)}else put($('pName'),m?`일꾼 ${t.w.length}/${WORK.max} · 번 돈 ${t.dug||0}`:`${CARDS[t.k].n} ${t.l}단계`+(t.k==='snp'?` · 장전 ${SNIPE.rl[t.l]}초${c?` → ${SNIPE.rl[t.l+1]}초`:''}`:'')+(CARDS[t.k].d&&c?` · 공격 ${Math.round(powOf(t,t.l))} → ${Math.round(powOf(t,t.l+1))}`:''));$('pMode').hidden=t.k!=='inf'&&t.k!=='bow';if(t.k==='inf')put($('bMode'),t.mode==='many'?'지금 다초점 · 단일로 바꾸기':'지금 단일 초점 · 다초점으로 바꾸기');if(t.k==='bow')put($('bMode'),isLz(t)?'지금 레이저 · 석궁으로 바꾸기':'지금 석궁 · 레이저로 바꾸기');put($('bUp'),c?`${m?'일꾼 추가':'강화'} ${c}`:'최고 단계');$('bUp').disabled=!c||S.gold<c;put($('bSell'),t.main?'본진은 철거 못 함':`철거 +${sellOf(t)}`);$('bSell').disabled=!!t.main;
+ if(!b.hidden){const c=upCost(t),m=t.k==='mine';const br=t.k==='brk';$('pSol').hidden=!br;if(br){const n=waitOf(t).length+t.q.length;for(const[i,k]of SB){const m=kindOf(t,k);put($(i).firstChild,`${SOL[k].n} ${SOL[k].c}`);put($(i).lastChild,`${m}/${limOf(k)}`);$(i).disabled=n>=HOLD||kindOf(t,k)>=limOf(k)||S.gold<SOL[k].c}put($('pName'),`배럭 ${t.l}단계 · 대기 ${n}/${HOLD}`)}else put($('pName'),m?`일꾼 ${t.w.length}/${WORK.max} · 번 돈 ${t.dug||0}`:`${CARDS[t.k].n} ${t.l}단계`+(t.k==='snp'?` · 장전 ${SNIPE.rl[t.l]}초${c?` → ${SNIPE.rl[t.l+1]}초`:''}`:'')+(CARDS[t.k].d&&c?` · 공격 ${Math.round(powOf(t,t.l))} → ${Math.round(powOf(t,t.l+1))}`:''));$('pMode').hidden=t.k!=='inf'&&t.k!=='bow';if(t.k==='inf')put($('bMode'),t.mode==='many'?'지금 다초점 · 단일로 바꾸기':'지금 단일 초점 · 다초점으로 바꾸기');if(t.k==='bow')put($('bMode'),isLz(t)?'지금 레이저 · 석궁으로 바꾸기':'지금 석궁 · 레이저로 바꾸기');put($('bUp'),c?`${m?'일꾼 추가':'강화'} ${c}`:'최고 단계');$('bUp').disabled=!c||S.gold<c;put($('bSell'),t.main?'본진은 철거 못 함':lastMine(t)?'마지막 기지는 철거 못 함':`철거 +${sellOf(t)}`);$('bSell').disabled=lastMine(t);
   const s=cv.clientWidth/W,w=b.offsetWidth/2+4,hh=b.offsetHeight,up=(t.y-(t.k==='snp'?78:60)-(t.w||t.q?0:(t.l-1)*6))*s-hh;b.style.left=Math.max(w,Math.min(cv.clientWidth-w,t.x*s))+'px';b.style.top=(up>4?up:(t.y+18)*s)+'px'}
  $('bPau').setAttribute('aria-pressed',S.pause);$('bSpd').setAttribute('aria-pressed',spd===2);$('bSnd').setAttribute('aria-pressed',sound)};
 const starSvg=(n,of=3)=>Array.from({length:of},(_,i)=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 7 7 .6-5.300 4.700 1.700 7.200L12 17.500 5.600 21.500l1.700-7.200L2 9.600 9 9z" fill="${i<n?'#f4b73f':'#1b6265'}"/></svg>`).join('');
@@ -662,10 +663,10 @@ const screen=()=>{const o=$('over');o.hidden=S.mode==='play'&&!ask;if(o.hidden)r
  const picks=`<div class="row" role="group" aria-label="난이도">${Object.entries(DIFF).map(([k,d])=>`<button data-d="${k}" aria-pressed="${k===pick}">${d.n}${best[k]?` (별 ${best[k]})`:''}</button>`).join('')}</div>`;
  if(ask)o.innerHTML=`<h1>다시 할까요?</h1><p>지금 판은 사라지고 처음부터 시작합니다.</p>${picks}<div class="row"><button class="go">다시 하기</button><button class="back">계속하기</button></div>`;
  else if(S.mode==='title')o.innerHTML=`<h1>길목대장</h1><p>도깨비 떼가 산길을 내려옵니다. 파도 열 번을 막고 성문을 지키세요.</p>${picks}<button class="go">시작하기</button><p>카드를 끌어 놓아 타워를 세우고, 타워를 누르면 강화합니다.<br>도깨비를 잡거나 광물을 캐면 돈이 들어옵니다.<br>병사타워는 저절로 길목을 막고, 배럭의 마린, 질럿, 뮤탈은 모아서 출격시킵니다.<br>출격한 유닛은 길을 거슬러 나아가며 싸우고, 길 끝에 닿으면 떠납니다.</p>`;
- else{const w=S.mode==='win',n=w?starsOf(S.life):0,m=Math.floor(S.time/60),s=Math.floor(S.time%60);o.innerHTML=`<h1>${w?'성문을 지켰다!':S.why==='base'?'본진 채굴기지가 무너졌다':'성문이 뚫렸다'}</h1><div id="stars">${starSvg(n)}</div><p>${DIFF[S.diff].n} · ${w?`성문 ${gateP()}% 남음`:`${S.wave}번째 파도까지`} · ${m}분 ${s}초<br>번 돈: 도깨비 ${S.kills}마리 잡아서 ${S.won}, 채굴로 ${S.dug}${S.shot?`, 저격으로 ${S.shot}`:''}${S.early?`, 일찍 불러서 ${S.early}`:''}</p>${picks}<button class="go">다시 하기</button>`}
+ else{const w=S.mode==='win',n=w?starsOf(S.life):0,m=Math.floor(S.time/60),s=Math.floor(S.time%60);o.innerHTML=`<h1>${w?'성문을 지켰다!':S.why==='base'?'채굴기지가 모두 무너졌다':'성문이 뚫렸다'}</h1><div id="stars">${starSvg(n)}</div><p>${DIFF[S.diff].n} · ${w?`성문 ${gateP()}% 남음`:`${S.wave}번째 파도까지`} · ${m}분 ${s}초<br>번 돈: 도깨비 ${S.kills}마리 잡아서 ${S.won}, 채굴로 ${S.dug}${S.shot?`, 저격으로 ${S.shot}`:''}${S.early?`, 일찍 불러서 ${S.early}`:''}</p>${picks}<button class="go">다시 하기</button>`}
  o.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{pick=b.dataset.d;screen()});
  const bk=o.querySelector('.back');if(bk)bk.onclick=()=>{ask=0;S.pause=was0;screen()};
- o.querySelector('.go').onclick=()=>{wake();ask=0;S=fresh('play',pick);fx=[];sel=-1;info=0;screen();toast('본진 채굴기지(파란 깃발)가 무너지면 집니다. 도둑도깨비에게서 일꾼과 기지를 지키세요',4200)}};
+ o.querySelector('.go').onclick=()=>{wake();ask=0;S=fresh('play',pick);fx=[];sel=-1;info=0;screen();toast('채굴기지가 모두 무너지면 집니다. 도둑도깨비에게서 일꾼과 기지를 지키세요',4200)}};
 const fit=()=>{const st=$('stage'),w=st.clientWidth-32,h=st.clientHeight-32,s=Math.max(.2,Math.min(w/W,h/H));$('frame').style.width=W*s+12+'px';$('frame').style.height=H*s+12+'px';const d=Math.min(2,devicePixelRatio||1);scale=s*d;cv.width=W*scale;cv.height=H*scale;paint();draw()};
 const sized=new ResizeObserver(fit);sized.observe($('stage'));
 
