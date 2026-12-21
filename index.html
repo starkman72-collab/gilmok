@@ -137,7 +137,7 @@ const U=.67;/* 유닛과 타워를 그리는 크기 */
 const WORK={t:5,g:6,max:5,first:2,cost:n=>30+n*10};/* 한 번 다녀오는 시간, 캐 오는 돈, 타워마다 일꾼 수, 세우면 같이 오는 일꾼, 다음 일꾼 값 */
 /* 병사: hp 체력, r 사거리(없으면 근접), cap 혼자 막는 적 수, t 기르는 시간 */
 const SOL={mar:{n:'마린',c:15,hp:55,d:5,cd:.6,r:120,v:74,cap:1,t:3,air:1,soft:.7},zea:{n:'질럿',c:40,hp:280,d:11,cd:.7,v:74,cap:2,t:4},mut:{n:'뮤탈',c:60,hp:320,d:35,cd:1,r:95,v:42,cap:0,lim:2,t:5,air:1,hop:3,soft:1.2},grd:{n:'병사',hp:110,d:4,cd:.8,v:70,cap:1}};
-const GUARD={back:10,see:62,heal:9,far:115};/* 병사타워: 쓰러진 병사가 다시 나오는 시간, 알아보는 거리, 쉴 때 회복, 길에서 떨어져도 되는 거리 */
+const GUARD={back:10,see:62,heal:9,far:115,rally:170};/* rally: 병사들이 모일 자리를 정할 수 있는 거리(병사타워에서) *//* 병사타워: 쓰러진 병사가 다시 나오는 시간, 알아보는 거리, 쉴 때 회복, 길에서 떨어져도 되는 거리 */
 const MORALE={up:.15,max:15,near:130,hurt:.05};/* up 곁(near)에 있는 동료 한 명마다(max 명까지) 공격력이 오르는 비율, hurt 파도마다 병사가 더 아프게 맞는 비율 */
 const HOLD=12,EACH=8,GONE=4,ROAD=12;/* 배럭 하나에서 기다릴 수 있는 병사 수, 그중 한 종류의 한도, 출격한 유닛이 들판을 떠나는 자리(길 끝), 길에 한꺼번에 나가 있을 수 있는 마린 수 */
 const FOES={
@@ -184,15 +184,15 @@ const FIELDS=[{x:172,y:722,g:[[60,682],[46,734],[70,786],[104,650],[128,806]]},{
 
 /* 배럭 터 두 곳: 양쪽 채굴기지 아래, 성벽 앞. 병사들은 배럭 옆에 모였다가 성문 앞 길 시작점(EXIT)에서 길로 나갑니다 */
 const CAMPS=[{x:200,y:832},{x:600,y:832}],EXIT=LEN-75;
-/* 타워를 세울 수 있는 돌 자리. 끌어다 놓으면 가까운 빈 자리에 자석처럼 붙습니다 */
-const SPOTS=[[290,100],[380,100],[470,100],[60,205],[655,150],[280,265],[375,265],[470,265],[655,265],[70,300],[660,365],[70,480],[300,467],[385,467],[470,467],[655,470],[70,570],[290,657],[370,657],[450,657]].map(([x,y])=>({x,y}));
+/* 타워를 세울 수 있는 돌 자리. 모두 길에서 56에서 85 떨어져 대포(120)로도 길이 닿고, 길이 많이 지나는 핵심 자리 7곳에는 세 곳씩 몰려 있습니다. 끌어다 놓으면 가까운 빈 자리에 자석처럼 붙습니다 */
+const SPOTS=[[456,652],[396,652],[486,268],[426,250],[396,304],[240,466],[276,514],[300,448],[246,100],[306,106],[318,250],[258,250],[288,304],[396,430],[336,508],[396,502],[294,628],[336,682],[228,628],[84,100],[312,748],[630,238],[606,730],[102,436],[612,598],[624,346],[498,106],[108,172],[102,502],[510,514]].map(([x,y])=>({x,y}));
 const slot=(b,i)=>({x:b.x+(b.x<355?46:-46)+(b.x<355?1:-1)*(i%4)*21,y:802+(i/4|0)*17+(i%2)*3});
 
 /* ───────── 상태: 전부
  단순한 값이라 그대로 저장됩니다 ───────── */
 const LIFE=20,gateP=()=>Math.round(Math.max(0,S.life)/LIFE*100);
 const fresh=(mode,diff='mid')=>({mode,diff,life:LIFE,gold:GOLD,won:0,dug:0,shot:0,early:0,wave:0,wt:14,q:[],e:[],u:[],tw:[],sh:[],id:2,time:0,kills:0,seen:{},pause:false});
-let S=fresh('title'),fx=[],spd=1,sound=true,sel=-1,ptr=null,drag=false,info=0,shake=0,quiet=false,pick='mid',ask=0,was0=false;
+let S=fresh('title'),fx=[],spd=1,sound=true,sel=-1,ptr=null,drag=false,info=0,shake=0,quiet=false,pick='mid',ask=0,was0=false,rally=0;
 const store={get(){try{return JSON.parse(localStorage.gilmok2||'{}')}catch{return{}}},set(v){try{localStorage.gilmok2=JSON.stringify(v)}catch{}}};
 
 /* ───────── 소리 ───────── */
@@ -543,6 +543,7 @@ const draw=()=>{const c=cx;c.setTransform(scale,0,0,scale,0,0);if(bg)c.drawImage
   if(S.tg){const g=S.tg,K=SNIPE.K[g.k],w=K.w/2;c.globalAlpha=Math.min(1,g.life*2);ln(c,g.x,Y+4,g.x,Y+16,3,'#5b3116');el(c,g.x,Y,w+2,15,'#2b1a12');el(c,g.x,Y,w,13,'#fff3d6');el(c,g.x,Y,w*.72,9.5,'#d8452e');el(c,g.x,Y,w*.44,6,'#fff3d6');el(c,g.x,Y,Math.max(2,w*.2),3,'#d8452e');
    c.font='15px Jua,"Malgun Gothic",sans-serif';c.textAlign='center';c.lineWidth=3.5;c.strokeStyle='#2b1a12';c.strokeText(K.g+'원',g.x,Y-17);c.fillStyle='#ffe28a';c.fillText(K.g+'원',g.x,Y-17);c.globalAlpha=1}
   else{c.font='15px Jua,"Malgun Gothic",sans-serif';c.textAlign='center';c.fillStyle='#fff3d6aa';c.fillText('표적 기다리는 중…',(SNIPE.x0+SNIPE.x1)/2,Y+4)}}
+ if(rally){const t=S.tw.find(q=>q.id===rally);if(t){const p=Math.sin(clock*5);el(c,t.x,t.y,GUARD.rally,GUARD.rally,'#ffffff22');c.setLineDash([10,8]);c.strokeStyle='#fff';c.lineWidth=3+p;c.beginPath();c.arc(t.x,t.y,GUARD.rally,0,TAU);c.stroke();c.setLineDash([]);flagAt(c,t.rs,1,.5)}else rally=0}
  const it=S.tw.find(t=>t.id===info);if(it&&it.k==='grd')flagAt(c,it.rs);else if(it&&!card&&!PADS[it.k]&&it.k!=='snp'){const r=reach(it);el(c,it.x,it.y-8,r,r,'#fff3d633');c.strokeStyle='#fff';c.lineWidth=2.5;c.stroke()}
 
  const L=[];
@@ -589,6 +590,7 @@ const picked=()=>S.tw.find(t=>t.id===info);
 const tipText=()=>{if(sel>=0){const c=CARDS[KEYS[sel]];return`${c.n}: ${c.tip}`}const t=picked();
  if(t&&t.k==='mine'){const n=t.w.length,c=upCost(t);return`1분에 +${Math.round(n*WORK.g*60/WORK.t)}${c?`, 일꾼을 더 사면 ${Math.round(c*WORK.t/WORK.g)}초 만에 본전`:', 일꾼이 꽉 찼습니다'}`};
  if(t&&t.k==='brk')return'많이 모아 보낼수록 세짐. 한번 나가면 돌아오지 않음';
+ if(rally)return'병사타워 둘레(점선 안)의 길 위를 눌러 모일 자리를 정하세요';
  if(t&&t.k==='grd'){const H=l=>Math.round(solHp({k:'grd',l}));return`병사 ${gMany(t.l)}명, 체력 ${H(t.l)}${t.l<MAXL?` → 강화하면 ${gMany(t.l+1)}명, 체력 ${H(t.l+1)}`:', 가장 강한 단계'}`}
  if(t&&t.k==='snp')return`위쪽 표적 줄을 눌러 쏘세요 (한 발 ${SNIPE.cost}원). 포탄이 ${SNIPE.T[t.l]}초 뒤 닿으니 앞을 보고 쏩니다. 저격으로 번 돈 ${S.shot}`;
  if(t&&t.k==='inf')return t.mode==='many'?`다초점: ${t.l+1}명을 일정하게 세지며 지짐${t.l<MAXL?` → 강화하면 ${t.l+2}명`:', 가장 강한 단계'}`:`단일 초점: 한 명을 오래 지질수록 제곱으로 세짐 (최대 ${CARDS.inf.mx}배)`;
@@ -604,7 +606,7 @@ const ui=()=>{KEYS.forEach((k,i)=>{cardEl[i].classList.toggle('sel',i===sel);car
  const gp=gateP();put($('life'),gp+'%');const gi=$('gbar').firstChild;gi.style.width=gp+'%';gi.style.background=gp>60?'#5fd35a':gp>30?'#f4b73f':'#ff5a3c';put($('wave'),`파도 ${S.wave}/${WAVES.length}`);put($('tip'),tipText());
  const cb=$('call'),on=S.mode==='play'&&S.wave<WAVES.length&&!S.pause;cb.hidden=!on;if(on)put(cb,`다음 파도 ${Math.ceil(S.wt)}초\n${S.wave?`▶ 지금 부르면 +${earlyBonus()}`:'▶ 바로 부르기'}`);
  const t=picked(),b=$('pop');b.hidden=!t||S.mode!=='play'||S.pause||sel>=0;
- if(!b.hidden){const c=upCost(t),m=t.k==='mine';const br=t.k==='brk';$('pSol').hidden=!br;if(br){const n=waitOf(t).length+t.q.length;for(const[i,k]of SB){const m=kindOf(t,k);put($(i).firstChild,`${SOL[k].n} ${SOL[k].c}`);put($(i).lastChild,`${m}/${limOf(k)}`);$(i).disabled=n>=HOLD||kindOf(t,k)>=limOf(k)||S.gold<SOL[k].c}put($('pName'),`배럭 ${t.l}단계 · 대기 ${n}/${HOLD}`)}else put($('pName'),m?`일꾼 ${t.w.length}/${WORK.max} · 번 돈 ${t.dug||0}`:`${CARDS[t.k].n} ${t.l}단계`+(t.k==='snp'?` · 장전 ${SNIPE.rl[t.l]}초${c?` → ${SNIPE.rl[t.l+1]}초`:''}`:'')+(CARDS[t.k].d&&c?` · 공격 ${Math.round(powOf(t,t.l))} → ${Math.round(powOf(t,t.l+1))}`:''));$('pMode').hidden=t.k!=='inf'&&t.k!=='bow';if(t.k==='inf')put($('bMode'),t.mode==='many'?'지금 다초점 · 단일로 바꾸기':'지금 단일 초점 · 다초점으로 바꾸기');if(t.k==='bow')put($('bMode'),isLz(t)?'지금 레이저 · 석궁으로 바꾸기':'지금 석궁 · 레이저로 바꾸기');put($('bUp'),c?`${m?'일꾼 추가':'강화'} ${c}`:'최고 단계');$('bUp').disabled=!c||S.gold<c;put($('bSell'),`철거 +${sellOf(t)}`);
+ if(!b.hidden){const c=upCost(t),m=t.k==='mine';const br=t.k==='brk';$('pSol').hidden=!br;if(br){const n=waitOf(t).length+t.q.length;for(const[i,k]of SB){const m=kindOf(t,k);put($(i).firstChild,`${SOL[k].n} ${SOL[k].c}`);put($(i).lastChild,`${m}/${limOf(k)}`);$(i).disabled=n>=HOLD||kindOf(t,k)>=limOf(k)||S.gold<SOL[k].c}put($('pName'),`배럭 ${t.l}단계 · 대기 ${n}/${HOLD}`)}else put($('pName'),m?`일꾼 ${t.w.length}/${WORK.max} · 번 돈 ${t.dug||0}`:`${CARDS[t.k].n} ${t.l}단계`+(t.k==='snp'?` · 장전 ${SNIPE.rl[t.l]}초${c?` → ${SNIPE.rl[t.l+1]}초`:''}`:'')+(CARDS[t.k].d&&c?` · 공격 ${Math.round(powOf(t,t.l))} → ${Math.round(powOf(t,t.l+1))}`:''));$('pMode').hidden=t.k!=='inf'&&t.k!=='bow'&&t.k!=='grd';if(t.k==='grd')put($('bMode'),'모일 자리 정하기 (길을 누르세요)');if(t.k==='inf')put($('bMode'),t.mode==='many'?'지금 다초점 · 단일로 바꾸기':'지금 단일 초점 · 다초점으로 바꾸기');if(t.k==='bow')put($('bMode'),isLz(t)?'지금 레이저 · 석궁으로 바꾸기':'지금 석궁 · 레이저로 바꾸기');put($('bUp'),c?`${m?'일꾼 추가':'강화'} ${c}`:'최고 단계');$('bUp').disabled=!c||S.gold<c;put($('bSell'),`철거 +${sellOf(t)}`);
   const s=cv.clientWidth/W,w=b.offsetWidth/2+4,hh=b.offsetHeight,up=(t.y-(t.k==='snp'?78:60)-(t.w||t.q?0:(t.l-1)*6))*s-hh;b.style.left=Math.max(w,Math.min(cv.clientWidth-w,t.x*s))+'px';b.style.top=(up>4?up:(t.y+18)*s)+'px'}
  $('bPau').setAttribute('aria-pressed',S.pause);$('bSpd').setAttribute('aria-pressed',spd===2);$('bSnd').setAttribute('aria-pressed',sound)};
 const starSvg=(n,of=3)=>Array.from({length:of},(_,i)=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 7 7 .6-5.300 4.700 1.700 7.200L12 17.500 5.600 21.500l1.700-7.200L2 9.600 9 9z" fill="${i<n?'#f4b73f':'#1b6265'}"/></svg>`).join('');
@@ -630,11 +632,14 @@ addEventListener('pointermove',e=>{const h=held();if(h>=0&&!drag&&Math.hypot(e.c
 addEventListener('pointerup',e=>{const h=held();if(h<0)return;delete cardEl[h].dataset.p;if(drag){const p=pos(e,e.pointerType==='touch');if(p.x>=0&&p.x<=W&&p.y>=0&&p.y<=H&&!S.pause)build(KEYS[h],p.x,p.y);sel=-1;ptr=null}else if(was===h)sel=-1;drag=false});
 addEventListener('pointercancel',()=>{const h=held();if(h>=0)delete cardEl[h].dataset.p;drag=false;ptr=null});
 cv.addEventListener('pointerdown',e=>{if(S.mode!=='play')return;wake();if(S.pause){S.pause=false;return}const p=pos(e);
+ if(rally){const t=S.tw.find(q=>q.id===rally);rally=0;if(!t)return;const n=near(p.x,p.y);
+  if(n.d<46&&Math.hypot(p.x-t.x,p.y-t.y)<=GUARD.rally){t.rs=gStop(p.x,p.y);for(const u of armyOf(t)){const q=gSpot(t.rs,u.i);u.hx=q.x;u.hy=q.y}const q=at(t.rs);ring(q.x,q.y,36,'#fff');word(q.x,q.y-30,'모여라!','#fff',22);snd('horn');info=t.id}
+  else{toast('병사타워 둘레(점선 안)의 길 위를 눌러 주세요',1600);snd('no');rally=t.id}return}
  if(sel<0&&snipers().length&&p.y<SNIPE.y+26&&p.x>SNIPE.x0-24&&p.x<SNIPE.x1+24){snipe(Math.max(SNIPE.x0,Math.min(SNIPE.x1,p.x)));return}
  if(sel>=0){if(build(KEYS[sel],p.x,p.y)){sel=-1;ptr=null}return}
  const t=S.tw.filter(t=>Math.abs(t.x-p.x)<28&&p.y<t.y+16&&p.y>t.y-(t.k==='snp'?72:56)).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];if(t){info=info===t.id?0:t.id;return}
  info=0});
-$('bMode').onclick=()=>{const t=picked();if(!t)return;if(t.k==='inf'){t.mode=t.mode==='many'?'one':'many';t.on=[];word(t.x,t.y-70,t.mode==='many'?'다초점':'단일 초점','#ffe28a',24)}else if(t.k==='bow'){t.mode=isLz(t)?'':'lz';t.cd=.4;word(t.x,t.y-70,isLz(t)?'레이저':'석궁','#ffe28a',24)}else return;snd('put')};
+$('bMode').onclick=()=>{const t=picked();if(!t)return;if(t.k==='inf'){t.mode=t.mode==='many'?'one':'many';t.on=[];word(t.x,t.y-70,t.mode==='many'?'다초점':'단일 초점','#ffe28a',24)}else if(t.k==='grd'){rally=t.id;info=0;toast('병사타워 둘레의 길을 눌러 모일 자리를 정하세요',2200);snd('put');return}else if(t.k==='bow'){t.mode=isLz(t)?'':'lz';t.cd=.4;word(t.x,t.y-70,isLz(t)?'레이저':'석궁','#ffe28a',24)}else return;snd('put')};
 $('bUp').onclick=()=>{const t=picked();t&&upgrade(t)};
 for(const[i,k]of SB)$(i).onclick=()=>{const t=picked();t&&t.q&&train(t,k)};
 for(const[i,k]of GO)$(i).onclick=()=>{wake();info=0;sortie(k)};
@@ -655,7 +660,7 @@ const loop=n=>{const d=Math.min(.1,(n-prev)/1000||0);prev=n;const run=S.mode==='
  if(run){acc+=d*spd;while(acc>=DT&&S.mode==='play'){step(DT);acc-=DT}}
  for(const f of fx){f.t+=d;if(f.k==='p'&&f.t>=0){f.x+=f.vx*d;f.y+=f.vy*d;f.vy+=(f.g??420)*d}}fx=fx.filter(f=>f.t<f.T);
  draw();ui();requestAnimationFrame(loop)};
-const start=d=>{if(d&&d.tw&&d.mode==='play'&&d.gold>=0){S=d;S.u=S.u.filter(u=>SOL[u.k]);S.pause=true}else{const T=(k,x,y,l,o)=>S.tw.push({id:S.id+++90,k,x,y,l,cd:0,an:-.6,...o});T('bow',280,265,4);T('snp',470,265,5,{an:-2.6});T('gun',300,467,5,{an:-2.5});T('inf',470,467,4,{heat:.8});T('brk',CAMPS[0].x,CAMPS[0].y,1,{q:[],p:0});for(const[k,b,i]of[['zea',0,0],['zea',0,1],['mar',0,2],['mar',0,3],['mar',0,4]]){const p=slot(CAMPS[b],i);S.u.push({id:S.id++,k,b:0,l:1,i,x:p.x,y:p.y,hx:p.x,hy:p.y,o:0,at:0,f:1,sw:0,out:0,r:0,s:EXIT,hp:SOL[k].hp})}T('mine',172,722,1
+const start=d=>{if(d&&d.tw&&d.mode==='play'&&d.gold>=0){S=d;S.u=S.u.filter(u=>SOL[u.k]);S.pause=true}else{const T=(k,x,y,l,o)=>S.tw.push({id:S.id+++90,k,x,y,l,cd:0,an:-.6,...o});T('bow',288,304,4);T('snp',486,268,5,{an:-2.6});T('gun',300,448,5,{an:-2.5});T('inf',396,430,4,{heat:.8});T('brk',CAMPS[0].x,CAMPS[0].y,1,{q:[],p:0});for(const[k,b,i]of[['zea',0,0],['zea',0,1],['mar',0,2],['mar',0,3],['mar',0,4]]){const p=slot(CAMPS[b],i);S.u.push({id:S.id++,k,b:0,l:1,i,x:p.x,y:p.y,hx:p.x,hy:p.y,o:0,at:0,f:1,sw:0,out:0,r:0,s:EXIT,hp:SOL[k].hp})}T('mine',172,722,1
 ,{w:[{p:.2,c:0},{p:.5,c:1},{p:.8,c:3}]});T('mine',634,662,1,{w:[{p:.5,c:1},{p:.75,c:3}]});for(const[k,s]of[['imp',330],['imp',380],['run',480],['rock',760],['wisp',930],['kite',610],['king',1330]])add(k,s,0)}screen();requestAnimationFrame(loop)};
 window.claude?.hot?.snapshot?.(()=>S.mode==='play'?S:{});
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
