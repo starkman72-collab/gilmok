@@ -14,7 +14,9 @@ body{margin:0;background:var(--teal);color:var(--cream);font:700 16px/1.4 "Noto 
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #app{height:100%;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}
-#hud{display:flex;align-items:center;gap:8px;padding:8px 16px;background:var(--deep)}
+#hud{position:relative;display:flex;align-items:center;gap:8px;padding:8px 16px 12px;background:var(--deep)}
+#gbar{position:absolute;left:0;right:0;bottom:0;height:6px;background:#0a2d31}
+#gbar i{display:block;height:100%;width:100%;background:#5fd35a;transition:width .3s,background .3s}
 #hud b{font-size:20px;white-space:nowrap}
 #hud .sp{flex:1}
 #hud button{height:44px;padding:0 12px;border-radius:10px;background:var(--mid);font-size:15px;white-space:nowrap}
@@ -86,13 +88,14 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <body>
 <div id="app">
  <header id="hud">
-  <b aria-label="성문 체력"><svg viewBox="0 0 24 24"><path d="M12 21C5 15 2 12 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 4-3 7-10 13z" fill="#ff6b52"/><path d="M5 8a3 3 0 0 1 3-3" stroke="#ffd0c4" stroke-width="2" fill="none" stroke-linecap="round"/></svg><span id="life">20</span></b>
+  <b aria-label="성문 체력"><svg viewBox="0 0 24 24"><path d="M12 21C5 15 2 12 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 4-3 7-10 13z" fill="#ff6b52"/><path d="M5 8a3 3 0 0 1 3-3" stroke="#ffd0c4" stroke-width="2" fill="none" stroke-linecap="round"/></svg><span id="life">100%</span></b>
   <b id="wave">1/10</b>
   <span class="sp"></span>
   <button id="bRe">다시</button>
   <button id="bSnd" aria-pressed="true">소리</button>
   <button id="bSpd" aria-pressed="false">2배속</button>
   <button id="bPau" aria-pressed="false">멈춤</button>
+  <span id="gbar" aria-hidden="true"><i></i></span>
  </header>
  <main id="stage"><div id="frame">
   <canvas id="cv" aria-label="게임 화면"></canvas>
@@ -179,7 +182,8 @@ const slot=(b,i)=>({x:(b.x<355?290:368)+(i%3)*28,y:630+(i/3|0)*20+(i%3)*3});
 
 /* ───────── 상태: 전부
  단순한 값이라 그대로 저장됩니다 ───────── */
-const fresh=(mode,diff='mid')=>({mode,diff,life:20,gold:GOLD,won:0,dug:0,wave:0,wt:14,q:[],e:[],u:[],tw:[],sh:[],id:2,time:0,kills:0,seen:{},pause:false});
+const LIFE=20,gateP=()=>Math.round(Math.max(0,S.life)/LIFE*100);
+const fresh=(mode,diff='mid')=>({mode,diff,life:LIFE,gold:GOLD,won:0,dug:0,wave:0,wt:14,q:[],e:[],u:[],tw:[],sh:[],id:2,time:0,kills:0,seen:{},pause:false});
 let S=fresh('title'),fx=[],spd=1,sound=true,sel=-1,ptr=null,drag=false,info=0,shake=0,quiet=false,pick='mid',ask=0,was0=false;
 const store={get(){try{return JSON.parse(localStorage.gilmok2||'{}')}catch{return{}}},set(v){try{localStorage.gilmok2=JSON.stringify(v)}catch{}}};
 
@@ -491,7 +495,7 @@ const paint=()=>{bg=document.createElement('canvas');bg.width=W*scale;bg.height=
 /* 성문: 길을 가리지 않게 가운데는 낮은 문, 지붕은 양옆 망루에만 */
 const gate=c=>{c.save();c.translate(360,0);c.fillStyle='#8b8073';c.fillRect(-60,826,120,74);c.fillStyle='#cfc4b0';c.fillRect(-60,826,96,74);for(let r=0;r<5;r++)ln(c,-58,840+r*14,58,840+r*14,1.5,'#a3998a');
  c.fillStyle='#241208';c.beginPath();c.moveTo(-38,900);c.lineTo(-38,870);c.arc(0,870,38,Math.PI,0);c.lineTo(38,900);c.fill();
- const dmg=1-S.life/20;for(const s of[-1,1]){c.fillStyle=s<0?'#c23a26':'#9c2716';c.beginPath();c.moveTo(s*2,900);c.lineTo(s*2,838);c.quadraticCurveTo(s*31,841,s*34,873);c.lineTo(s*34,900);c.fill();for(const y of[856,871,886])for(const x of[10,19,28])el(c,s*x,y,2.1,2.1,'#f4b73f')}
+ const dmg=1-S.life/LIFE;for(const s of[-1,1]){c.fillStyle=s<0?'#c23a26':'#9c2716';c.beginPath();c.moveTo(s*2,900);c.lineTo(s*2,838);c.quadraticCurveTo(s*31,841,s*34,873);c.lineTo(s*34,900);c.fill();for(const y of[856,871,886])for(const x of[10,19,28])el(c,s*x,y,2.1,2.1,'#f4b73f')}
  if(dmg>.2){ln(c,-24,854,-14,868,3,'#241208');ln(c,-14,868,-22,884,3,'#241208')}if(dmg>.5){ln(c,12,848,24,864,3,'#241208');ln(c,24,864,14,884,3,'#241208')}
  c.fillStyle='#0e282b';c.fillRect(-58,821,116,9);c.fillStyle='#2f7f79';c.fillRect(-58,821,116,5);for(let x=-50;x<54;x+=20){el(c,x,825.5,3,3,'#f4b73f');el(c,x+10,825.5,2,2,'#fff3d6')}
  for(const s of[-1,1]){const x=s*76;c.fillStyle='#8b8073';c.fillRect(x-22,812,44,88);c.fillStyle='#d9cfbb';c.fillRect(x-22,812,32,88);for(let r=0;r<6;r++)ln(c,x-20,826+r*14,x+20,826+r*14,1.4,'#a3998a');
@@ -564,7 +568,7 @@ const ui=()=>{KEYS.forEach((k,i)=>{cardEl[i].classList.toggle('sel',i===sel);car
  put($('gold'),''+Math.floor(S.gold));const n=S.tw.reduce((a,t)=>a+(t.w?t.w.length:0),0);put($('rate'),n?`1분에 +${Math.round(n*WORK.g*60/WORK.t)}`:'채굴 없음');
  const wt=army().filter(u=>!u.out);for(const[i,k]of GO){const n=wt.filter(u=>u.k===k).length,b=$(i);put(b.lastElementChild,n?`출격 ${n}`:'출격');b.disabled=!n}
 
- put($('life'),''+S.life);put($('wave'),`파도 ${S.wave}/${WAVES.length}`);put($('tip'),tipText());
+ const gp=gateP();put($('life'),gp+'%');const gi=$('gbar').firstChild;gi.style.width=gp+'%';gi.style.background=gp>60?'#5fd35a':gp>30?'#f4b73f':'#ff5a3c';put($('wave'),`파도 ${S.wave}/${WAVES.length}`);put($('tip'),tipText());
  const cb=$('call'),on=S.mode==='play'&&S.wave<WAVES.length&&!S.pause;cb.hidden=!on;if(on)put(cb,`다음 파도 ${Math.ceil(S.wt)}초 · 바로 부르기`);
  const t=picked(),b=$('pop');b.hidden=!t||S.mode!=='play'||S.pause||sel>=0;
  if(!b.hidden){const c=upCost(t),m=t.k==='mine';const br=t.k==='brk';$('pSol').hidden=!br;if(br){const n=waitOf(t).length+t.q.length;for(const[i,k]of SB){const m=kindOf(t,k);put($(i).firstChild,`${SOL[k].n} ${SOL[k].c}`);put($(i).lastChild,`${m}/${limOf(k)}`);$(i).disabled=n>=HOLD||kindOf(t,k)>=limOf(k)||S.gold<SOL[k].c}put($('pName'),`배럭 ${t.l}단계 · 대기 ${n}/${HOLD}`)}else put($('pName'),m?`일꾼 ${t.w.length}/${WORK.max} · 번 돈 ${t.dug||0}`:`${CARDS[t.k].n} ${t.l}단계`+(CARDS[t.k].d&&c?` · 공격 ${Math.round(power(t.k,t.l))} → ${Math.round(power(t.k,t.l+1))}`:''));put($('bUp'),c?`${m?'일꾼 추가':'강화'} ${c}`:'최고 단계');$('bUp').disabled=!c||S.gold<c;put($('bSell'),`철거 +${sellOf(t)}`);
@@ -575,7 +579,7 @@ const screen=()=>{const o=$('over');o.hidden=S.mode==='play'&&!ask;if(o.hidden)r
  const picks=`<div class="row" role="group" aria-label="난이도">${Object.entries(DIFF).map(([k,d])=>`<button data-d="${k}" aria-pressed="${k===pick}">${d.n}${best[k]?` (별 ${best[k]})`:''}</button>`).join('')}</div>`;
  if(ask)o.innerHTML=`<h1>다시 할까요?</h1><p>지금 판은 사라지고 처음부터 시작합니다.</p>${picks}<div class="row"><button class="go">다시 하기</button><button class="back">계속하기</button></div>`;
  else if(S.mode==='title')o.innerHTML=`<h1>길목대장</h1><p>도깨비 떼가 산길을 내려옵니다. 파도 열 번을 막고 성문을 지키세요.</p>${picks}<button class="go">시작하기</button><p>카드를 끌어 놓아 타워를 세우고, 타워를 누르면 강화합니다.<br>도깨비를 잡거나 광물을 캐면 돈이 들어옵니다.<br>병사타워는 저절로 길목을 막고, 배럭의 마린, 질럿, 뮤탈은 모아서 출격시킵니다.<br>출격한 유닛은 길을 거슬러 나아가며 싸우고, 길 끝에 닿으면 떠납니다.</p>`;
- else{const w=S.mode==='win',n=w?starsOf(S.life):0,m=Math.floor(S.time/60),s=Math.floor(S.time%60);o.innerHTML=`<h1>${w?'성문을 지켰다!':'성문이 뚫렸다'}</h1><div id="stars">${starSvg(n)}</div><p>${DIFF[S.diff].n} · ${w?`남은 체력 ${S.life}`:`${S.wave}번째 파도까지`} · ${m}분 ${s}초<br>번 돈: 도깨비 ${S.kills}마리 잡아서 ${S.won}, 채굴로 ${S.dug}</p>${picks}<button class="go">다시 하기</button>`}
+ else{const w=S.mode==='win',n=w?starsOf(S.life):0,m=Math.floor(S.time/60),s=Math.floor(S.time%60);o.innerHTML=`<h1>${w?'성문을 지켰다!':'성문이 뚫렸다'}</h1><div id="stars">${starSvg(n)}</div><p>${DIFF[S.diff].n} · ${w?`성문 ${gateP()}% 남음`:`${S.wave}번째 파도까지`} · ${m}분 ${s}초<br>번 돈: 도깨비 ${S.kills}마리 잡아서 ${S.won}, 채굴로 ${S.dug}</p>${picks}<button class="go">다시 하기</button>`}
  o.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{pick=b.dataset.d;screen()});
  const bk=o.querySelector('.back');if(bk)bk.onclick=()=>{ask=0;S.pause=was0;screen()};
  o.querySelector('.go').onclick=()=>{wake();ask=0;S=fresh('play',pick);fx=[];sel=-1;info=0;screen();toast('첫 파도가 오기 전에 타워와 채굴타워를 세우세요',3200)}};
