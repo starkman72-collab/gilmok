@@ -118,16 +118,16 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 /* ───────── 숫자표: 난이도를 고치려면 여기만 보면 됩니다 ───────── */
 /* c 값, r 사거리, d 공격력, cd 쏘는 간격(초), sp 터지는 넓이, air 하늘 공격 */
 const CARDS={
- bow:{n:'아처',c:60,r:165,d:34,cd:1.4,air:1,tip:'석궁(느리지만 묵직하게 푹 꽂히는 한 방, 단단한 적의 방어도 뚫음, 땅과 하늘 모두)과 레이저(약하지만 빠르게 연사, 일직선 위의 적을 모두 꿰뚫음, 하늘은 못 맞힘) 중에서 고릅니다. 타워를 눌러 바꿉니다'},
- gun:{n:'대포',c:100,r:120,d:29,cd:2,sp:58,tip:'터진 자리 둘레의 적이 모두 다칩니다'},
- inf:{n:'인페르노',c:130,r:125,d:9,mx:120,sq:.55,mm:8,lin:1.8,tip:'단일 초점: 한 명을 오래 지질수록 제곱으로 세집니다. 다초점: 여러 명을 일정하게 세지며 지집니다. 타워를 눌러 바꿉니다'},
- tur:{n:'터렛',c:80,r:200,d:11,cd:.55,air:1,tip:'하늘만 쏘는 대공 타워. 유도 미사일을 두 발씩 빠르게 쏩니다. 땅의 도깨비는 못 맞힙니다'},
+ bow:{n:'아처',c:40,r:165,d:34,cd:1.4,air:1,tip:'석궁(느리지만 묵직하게 푹 꽂히는 한 방, 단단한 적의 방어도 뚫음, 땅과 하늘 모두)과 레이저(약하지만 빠르게 연사, 일직선 위의 적을 모두 꿰뚫음, 하늘은 못 맞힘) 중에서 고릅니다. 타워를 눌러 바꿉니다'},
+ gun:{n:'대포',c:70,r:120,d:29,cd:2,sp:58,tip:'터진 자리 둘레의 적이 모두 다칩니다'},
+ inf:{n:'인페르노',c:90,r:125,d:9,mx:120,sq:.55,mm:8,lin:1.8,tip:'단일 초점: 한 명을 오래 지질수록 제곱으로 세집니다. 다초점: 여러 명을 일정하게 세지며 지집니다. 타워를 눌러 바꿉니다'},
+ tur:{n:'터렛',c:55,r:200,d:11,cd:.55,air:1,tip:'하늘만 쏘는 대공 타워. 유도 미사일을 두 발씩 빠르게 쏩니다. 땅의 도깨비는 못 맞힙니다'},
  snp:{n:'스나이퍼',c:110,tip:'적 기지에서 오가는 표적을 직접 눌러 쏩니다. 한 발 10원, 맞히면 넓은 표적 16원 · 중간 25원 · 얇은 표적 40원'},
- grd:{n:'병사',c:70,tip:'방패 든 병사들이 저절로 나와 길목을 몸으로 막습니다'},
+ grd:{n:'병사',c:50,tip:'방패 든 병사들이 저절로 나와 길목을 몸으로 막습니다'},
  brk:{n:'배럭',c:120,tip:'마린, 질럿, 하늘 나는 뮤탈을 길러 종류별로 출격'},
  mine:{n:'채굴',c:60,
 tip:'본진 말고 광물밭에 채굴타워를 더 세웁니다. 길가 광물밭(멀티)은 1.5배 캐지만 도둑도깨비가 먼저 노립니다'}};
-const KEYS=Object.keys(CARDS).filter(k=>k!=='snp'),MAXL=5,LV=[0,1,1.6,2.4,3.5,5],TLV=[0,1,2.2,3.8,6,9],ILV=[0,1,1.3,1.7,2.2,2.8],SLV=[0,1,1.9,3.2,5,7.5],UPC=[0,1,1.5,2.2,3],SELL=.7;
+const KEYS=Object.keys(CARDS).filter(k=>k!=='snp'),MAXL=5,LV=[0,1,1.6,2.4,3.5,5],TLV=[0,1,2.2,3.8,6,9],ILV=[0,1,1.3,1.7,2.2,2.8],SLV=[0,1,1.9,3.2,5,7.5],UPC=[0,1.45,2.15,3.15,4.3],UPB=[0,1,1.5,2.2,3],L1=.6,/* L1: 1단계 타워 힘 배수 */SELL=.7;
 const LZ={d:8,cd:.42,r:175,v:1000};/* 아처를 레이저로 바꾸면: 공격력, 쏘는 간격, 사거리, 광선탄 속도. 약하지만 빠르게 연사하고 하늘은 못 맞힘 */
 const BOLT={v:950,ar:.5,push:5};/* 석궁 화살: 날아가는 속도, 단단한 적의 방어를 뚫는 비율, 맞으면 뒤로 밀리는 거리 */
 /* 스나이퍼: 적 기지(왼쪽 위)의 표적 줄. 사용자가 눌러야만 쏩니다. y 표적 높이, x0에서 x1 사이를 오감, T 포탄이 날아가는 시간(단계별), rl 장전 시간(단계별), life 표적이 머무는 시간, gap 다음 표적까지 */
@@ -165,7 +165,7 @@ const WAVES=[
  [['imp',22,.42,0],['wisp',6,1.4,4],['thief',4,1,6]],
  [['rock',5,2,0],['run',12,.6,3],['kite',7,1,6],['thief',4,1,8]],
  [['king',1,1,0],['imp',14,1,3],['wisp',7,1.8,6],['rock',3,4,8],['thief',5,1,10]]];
-const DIFF={easy:{n:'쉬움',m:.45,g:.18},mid:{n:'보통',m:.85,g:.5},hard:{n:'어려움',m:1.6,g:.645}};
+const DIFF={easy:{n:'쉬움',m:.45,g:.18},mid:{n:'보통',m:.9,g:.5},hard:{n:'어려움',m:1.75,g:.645}};
 const GAP=23,GOLD=160,BASE={hp:20,r:300},MINEHP=10;/* 본진·채굴타워 체력, 도둑이 본진을 노리는 거리 */
 
 
@@ -250,7 +250,7 @@ const callWave=()=>{if(S.wave>=WAVES.length)return;const w=WAVES[S.wave++];let n
  if(w[0][0]==='king')nw='king';S.wt=GAP;snd('horn');
  toast(nw&&S.wave>1?`${FOES[nw].n} 등장! ${FOES[nw].tip}`:`${S.wave}번째 파도 · ${SN[SIDE[S.wave-1]||'L']} 입구`,nw&&S.wave>1?3800:1800)};
 const reach=t=>(isLz(t)?LZ.r:CARDS[t.k].r)+(t.l-1)*(t.k==='snp'?20:9);
-const power=(k,l)=>CARDS[k].d*(k==='inf'?ILV:TLV)[l],powOf=(t,l)=>isLz(t)?LZ.d*TLV[l]:t.k==='inf'&&t.mode!=='many'?CARDS.inf.d*SLV[l]:power(t.k,l);
+const power=(k,l)=>CARDS[k].d*(k==='inf'?ILV:TLV)[l],powOf=(t,l)=>(l===1?L1:1)*(isLz(t)?LZ.d*TLV[l]:t.k==='inf'&&t.mode!=='many'?CARDS.inf.d*SLV[l]:power(t.k,l));
 const aim=(t,r,not)=>{let g=null;for(const e of S.e)if(e.hp>0&&!(not&&not.some(q=>q.id===e.id))&&e.s-S0[e.r]>4&&(CARDS[t.k].air&&!isLz(t)||!FOES[e.k].fly)&&(t.k!=='tur'||FOES[e.k].fly)&&(e.x-t.x)**2+(e.y-t.y)**2<r*r&&(!g||(t.k==='snp'?e.hp>g.hp:e.s>g.s)))g=e;return g};
 const fireTower=t=>{const c=CARDS[t.k],d=powOf(t,t.l),e=aim(t,reach(t));if(!e)return false;t.an=Math.atan2(e.y-t.y,e.x-t.x);
  if(t.k==='tur'){const z=zOf(t);for(const s of[-1,1])S.sh.push({k:'a',tur:1,l:t.l,x:t.x+Math.cos(t.an+Math.PI/2)*s*5*z,y:t.y-30*z+Math.sin(t.an+Math.PI/2)*s*5*z,to:e.id,d,an:t.an});snd('tur')}
@@ -403,7 +403,7 @@ const build=(k,x,y)=>{const c=CARDS[k];if(!c||S.mode!=='play'||poor(c.c))return 
  if(PADS[k]){const f=padAt(k,x,y);t.x=f.x;t.y=f.y;if(k==='mine')t.hp=t.mx=MINEHP,t.rich=f.rich||1,t.w=Array.from({length:WORK.first},(_,i)=>({p:i/WORK.first,c:i})),t.dug=0;else{t.q=[];t.p=0}}
  S.tw.push(t);puff(t.x,t.y,'#fff3d6',9,90);snd('put');return true};
 /* 다음 강화 값. 채굴타워는 일꾼 한 명 값. 더 올릴 수 없으면 0 */
-const upCost=t=>t.k==='mine'?(t.w.length<WORK.max?WORK.cost(t.w.length):0):t.l<MAXL?Math.round(CARDS[t.k].c*UPC[t.l]/5)*5:0;
+const upCost=t=>t.k==='mine'?(t.w.length<WORK.max?WORK.cost(t.w.length):0):t.l<MAXL?Math.round(CARDS[t.k].c*(t.k==='brk'?UPB:UPC)[t.l]/5)*5:0;
 const upgrade=t=>{const n=upCost(t);if(!n||S.mode!=='play'||poor(n))return false;S.gold-=n;t.sp+=n;
  if(t.k==='mine'){t.w.push({p:0,c:t.w.length%FIELDS[0].g.length});word(t.x,t.y-50,'일꾼 +1','#fff')}else{t.l++;if(t.k==='brk'||t.k==='grd')for(const u of armyOf(t)){const h=u.hp/solHp(u);u.l=t.l;u.hp=h*solHp(u)}upFx(t);word(t.x,t.y-78,t.l>=MAXL?'최고 단계!':t.l+'단계!',LC2[t.l],28+t.l*3);snd('up',t.l);return true}
  ring(t.x,t.y,50,'#ffe28a');snd('up');return true};
@@ -658,7 +658,7 @@ const ui=()=>{KEYS.forEach((k,i)=>{cardEl[i].classList.toggle('sel',i===sel);car
  const cb=$('call'),on=S.mode==='play'&&S.wave<WAVES.length&&!S.pause;cb.hidden=!on;if(on)put(cb,`다음 파도 ${Math.ceil(S.wt)}초\n${S.wave?`▶ 지금 부르면 +${earlyBonus()}`:'▶ 바로 부르기'}`);
  const t=picked(),b=$('pop');b.hidden=!t||S.mode!=='play'||S.pause||sel>=0;
  if(!b.hidden){const c=upCost(t),m=t.k==='mine';const br=t.k==='brk';$('pSol').hidden=!br;if(br){const n=waitOf(t).length+t.q.length;for(const[i,k]of SB){const m=kindOf(t,k);put($(i).firstChild,`${SOL[k].n} ${SOL[k].c}`);put($(i).lastChild,`${m}/${limOf(k)}`);$(i).disabled=n>=HOLD||kindOf(t,k)>=limOf(k)||S.gold<SOL[k].c}put($('pName'),`배럭 ${t.l}단계 · 대기 ${n}/${HOLD}`)}else put($('pName'),m?`일꾼 ${t.w.length}/${WORK.max} · 번 돈 ${t.dug||0}`:`${CARDS[t.k].n} ${t.l}단계`+(t.k==='snp'?` · 장전 ${SNIPE.rl[t.l]}초${c?` → ${SNIPE.rl[t.l+1]}초`:''}`:'')+(CARDS[t.k].d&&c?` · 공격 ${Math.round(powOf(t,t.l))} → ${Math.round(powOf(t,t.l+1))}`:''));$('pMode').hidden=t.k!=='inf'&&t.k!=='bow';if(t.k==='inf')put($('bMode'),t.mode==='many'?'지금 다초점 · 단일로 바꾸기':'지금 단일 초점 · 다초점으로 바꾸기');if(t.k==='bow')put($('bMode'),isLz(t)?'지금 레이저 · 석궁으로 바꾸기':'지금 석궁 · 레이저로 바꾸기');put($('bUp'),c?`${m?'일꾼 추가':'강화'} ${c}`:'최고 단계');$('bUp').disabled=!c||S.gold<c;put($('bSell'),t.main?'본진은 철거 못 함':lastMine(t)?'마지막 기지는 철거 못 함':`철거 +${sellOf(t)}`);$('bSell').disabled=lastMine(t);
-  const s=cv.clientWidth/W,w=b.offsetWidth/2+4,hh=b.offsetHeight,up=(t.y-(t.k==='snp'?78:60)-(t.w||t.q?0:(t.l-1)*6))*s-hh;b.style.left=Math.max(w,Math.min(cv.clientWidth-w,t.x*s))+'px';b.style.top=(up>4?up:(t.y+18)*s)+'px'}
+  const s=cv.clientWidth/W,w=b.offsetWidth/2+4,hh=b.offsetHeight,up=(t.y-(t.k==='snp'?78:60)-(t.w||t.q?0:(t.l-1)*6))*s-hh;b.style.left=Math.max(w,Math.min(cv.clientWidth-w,t.x*s))+'px';b.style.top=(t.k==='grd'?(t.y<H*.5?cv.clientHeight-hh-6:6):up>4?up:(t.y+18)*s)+'px'}
  $('bPau').setAttribute('aria-pressed',S.pause);$('bSpd').setAttribute('aria-pressed',spd===2);$('bSnd').setAttribute('aria-pressed',sound)};
 const starSvg=(n,of=3)=>Array.from({length:of},(_,i)=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 7 7 .6-5.300 4.700 1.700 7.200L12 17.500 5.600 21.500l1.700-7.200L2 9.600 9 9z" fill="${i<n?'#f4b73f':'#1b6265'}"/></svg>`).join('');
 const screen=()=>{const o=$('over');o.hidden=S.mode==='play'&&!ask;if(o.hidden)return;const best=store.get();
