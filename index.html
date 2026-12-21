@@ -52,6 +52,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #pop div button{flex:1}
 #pop #pSol button{background:#2f6fc4;color:#fff;padding:0 9px}
 #pop #pSol #bZea{background:#8a5a12}#pop #pSol #bMut{background:#8a3767}
+#pop #pTech button{background:#6b3fa0;color:#fff;padding:0 9px}
 #pop button{min-height:44px;padding:0 12px;border-radius:9px;background:var(--mid);font-size:15px;white-space:nowrap}
 #pop i{font-style:normal;display:block;line-height:1.2}#pop #pSol span{display:block;font-size:13px;line-height:1.2}
 #pop #bUp{background:var(--gold);color:var(--ink)}
@@ -100,7 +101,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
  <main id="stage"><div id="frame">
   <canvas id="cv" aria-label="게임 화면"></canvas>
   <button id="call" hidden></button>
-  <div id="pop" hidden><b id="pName"></b><div id="pSol"><button id="bMar"><i></i><span></span></button><button id="bZea"><i></i><span></span></button><button id="bMut"><i></i><span></span></button></div><div id="pMode"><button id="bMode"></button></div><div><button id="bUp"></button><button id="bSell"></button></div></div>
+  <div id="pop" hidden><b id="pName"></b><div id="pTech"><button id="bT1"><i></i><span></span></button><button id="bT2"><i></i><span></span></button></div><div id="pSol"><button id="bMar"><i></i><span></span></button><button id="bZea"><i></i><span></span></button><button id="bMut"><i></i><span></span></button></div><div id="pMode"><button id="bMode"></button></div><div><button id="bUp"></button><button id="bSell"></button></div></div>
   <div id="toast" role="status"></div>
   <section id="over"></section>
  </div></main>
@@ -125,8 +126,8 @@ const CARDS={
  snp:{n:'스나이퍼',c:110,tip:'적 기지에서 오가는 표적을 직접 눌러 쏩니다. 한 발 10원, 맞히면 넓은 표적 16원 · 중간 25원 · 얇은 표적 40원'},
  grd:{n:'병사',c:50,tip:'방패 든 병사들이 저절로 나와 길목을 몸으로 막습니다'},
  brk:{n:'배럭',c:120,tip:'마린, 질럿, 하늘 나는 뮤탈을 길러 종류별로 출격'},
- mine:{n:'채굴',c:60,
-tip:'본진 말고 광물밭에 채굴타워를 더 세웁니다. 멀티(길 모이는 곳의 광물밭)는 1.5배 캡니다'}};
+ mine:{n:'멀티',c:70,
+tip:'본진 말고 광물밭에 채굴타워를 더 세웁니다. 길이 모이는 곳 광물밭에 멀티를 세웁니다. 2배를 캐지만 그만큼 타워가 늦어집니다. 같은 돈으로 본진의 연구(테크)를 할지 고르세요'}};
 const KEYS=Object.keys(CARDS).filter(k=>k!=='snp'),MAXL=5,LV=[0,1,1.6,2.4,3.5,5],TLV=[0,1,2.2,3.8,6,9],ILV=[0,1,1.3,1.7,2.2,2.8],SLV=[0,1,1.9,3.2,5,7.5],UPC=[0,1.45,2.15,3.15,4.3],UPB=[0,1,1.5,2.2,3],L1=.6,/* L1: 1단계 타워 힘 배수 */SELL=.7;
 const LZ={d:8,cd:.42,r:175,v:1000};/* 아처를 레이저로 바꾸면: 공격력, 쏘는 간격, 사거리, 광선탄 속도. 약하지만 빠르게 연사하고 하늘은 못 맞힘 */
 const BOLT={v:950,ar:.5,push:5};/* 석궁 화살: 날아가는 속도, 단단한 적의 방어를 뚫는 비율, 맞으면 뒤로 밀리는 거리 */
@@ -165,7 +166,7 @@ const WAVES=[
  [['imp',22,.42,0],['wisp',6,1.4,4],['thief',4,1,6]],
  [['rock',5,2,0],['run',12,.6,3],['kite',7,1,6],['thief',4,1,8]],
  [['king',1,1,0],['imp',14,1,3],['wisp',7,1.8,6],['rock',3,4,8],['thief',5,1,10]]];
-const DIFF={easy:{n:'쉬움',m:.45,g:.18},mid:{n:'보통',m:.9,g:.5},hard:{n:'어려움',m:1.75,g:.645}};
+const DIFF={easy:{n:'쉬움',m:.45,g:.18},mid:{n:'보통',m:.75,g:.5},hard:{n:'어려움',m:1.65,g:.645}};
 const GAP=23,GOLD=160,BASE={hp:20,r:300},MINEHP=10;/* 본진·채굴타워 체력, 도둑이 본진을 노리는 거리 */
 
 
@@ -197,7 +198,7 @@ const routeOf=(k,sd,i)=>{const s=sd==='LR'?(i%2?'R':'L'):sd;return s==='R'?2:(k=
 const TREES=[[44,80,1],[960,66,0],[1000,30,1],[36,760,1],[990,700,0],[40,990,1],[985,990,0],[60,1180,0],[300,40,0]];
 /* 우리 기지의 광물밭 두 곳: x,y 는 채굴타워 자리, g 는 광물 */
 const FIELDS=[{x:515,y:1222,main:1,g:[[392,1196],[424,1252],[638,1196],[606,1252]]},
- {x:360,y:770,rich:1.5,g:[[310,735],[300,780],[322,820],[405,735],[412,790]]},{x:780,y:770,rich:1.5,g:[[730,735],[722,785],[745,825],[830,735],[838,790]]}];/* 0 본진(옛 성문 자리), 1·2 멀티: 길이 모이는 곳이라 위험하지만 1.5배 캡니다 */
+ {x:360,y:770,rich:2,g:[[310,735],[300,780],[322,820],[405,735],[412,790]]},{x:780,y:770,rich:2,g:[[730,735],[722,785],[745,825],[830,735],[838,790]]}];/* 0 본진(옛 성문 자리), 1·2 멀티: 길이 모이는 곳이라 위험하지만 1.5배 캡니다 */
 
 /* 배럭 터 두 곳: 양쪽 채굴기지 아래, 성벽 앞. 병사들은 배럭 옆에 모였다가 성문 앞 길 시작점(EXIT)에서 길로 나갑니다 */
 const CAMPS=[{x:290,y:1110},{x:740,y:1110}],EXIT=LEN-75;
@@ -208,7 +209,7 @@ const slot=(b,i)=>({x:b.x+(b.x<W/2?46:-46)+(b.x<W/2?1:-1)*(i%4)*21,y:b.y-30+(i/4
 /* ───────── 상태: 전부
  단순한 값이라 그대로 저장됩니다 ───────── */
 const LIFE=20,gateP=()=>Math.round(Math.max(0,S.life)/LIFE*100);
-const fresh=(mode,diff='mid')=>({mode,diff,life:LIFE,gold:GOLD,won:0,dug:0,shot:0,early:0,wave:0,wt:14,q:[],e:[],u:[],tw:[{id:1,k:'mine',main:1,x:FIELDS[0].x,y:FIELDS[0].y,l:1,cd:0,an:-.6,rich:1,dug:0,w:[{p:0,c:0},{p:.5,c:1}]}],sh:[],id:2,time:0,kills:0,seen:{},pause:false});
+const fresh=(mode,diff='mid')=>({mode,diff,life:LIFE,gold:GOLD,won:0,dug:0,shot:0,early:0,wave:0,wt:14,q:[],e:[],u:[],tech:{atk:0,sol:0},tw:[{id:1,k:'mine',main:1,x:FIELDS[0].x,y:FIELDS[0].y,l:1,cd:0,an:-.6,rich:1,dug:0,w:[{p:0,c:0},{p:.5,c:1}]}],sh:[],id:2,time:0,kills:0,seen:{},pause:false});
 let S=fresh('title'),fx=[],spd=1,sound=true,sel=-1,ptr=null,drag=false,info=0,shake=0,quiet=false,pick='mid',ask=0,was0=false,rally=0;
 const store={get(){try{return JSON.parse(localStorage.gilmok2||'{}')}catch{return{}}},set(v){try{localStorage.gilmok2=JSON.stringify(v)}catch{}}};
 
@@ -250,7 +251,7 @@ const callWave=()=>{if(S.wave>=WAVES.length)return;const w=WAVES[S.wave++];let n
  if(w[0][0]==='king')nw='king';S.wt=GAP;snd('horn');
  toast(nw&&S.wave>1?`${FOES[nw].n} 등장! ${FOES[nw].tip}`:`${S.wave}번째 파도 · ${SN[SIDE[S.wave-1]||'L']} 입구`,nw&&S.wave>1?3800:1800)};
 const reach=t=>(isLz(t)?LZ.r:CARDS[t.k].r)+(t.l-1)*(t.k==='snp'?20:9);
-const power=(k,l)=>CARDS[k].d*(k==='inf'?ILV:TLV)[l],powOf=(t,l)=>(l===1?L1:1)*(isLz(t)?LZ.d*TLV[l]:t.k==='inf'&&t.mode!=='many'?CARDS.inf.d*SLV[l]:power(t.k,l));
+const power=(k,l)=>CARDS[k].d*(k==='inf'?ILV:TLV)[l],powOf=(t,l)=>(l===1?L1:1)*(1+TECH.atk.up*((S.tech||{}).atk||0))*(isLz(t)?LZ.d*TLV[l]:t.k==='inf'&&t.mode!=='many'?CARDS.inf.d*SLV[l]:power(t.k,l));
 const aim=(t,r,not)=>{let g=null;for(const e of S.e)if(e.hp>0&&!(not&&not.some(q=>q.id===e.id))&&e.s-S0[e.r]>4&&(CARDS[t.k].air&&!isLz(t)||!FOES[e.k].fly)&&(t.k!=='tur'||FOES[e.k].fly)&&(e.x-t.x)**2+(e.y-t.y)**2<r*r&&(!g||(t.k==='snp'?e.hp>g.hp:e.s>g.s)))g=e;return g};
 const fireTower=t=>{const c=CARDS[t.k],d=powOf(t,t.l),e=aim(t,reach(t));if(!e)return false;t.an=Math.atan2(e.y-t.y,e.x-t.x);
  if(t.k==='tur'){const z=zOf(t);for(const s of[-1,1])S.sh.push({k:'a',tur:1,l:t.l,x:t.x+Math.cos(t.an+Math.PI/2)*s*5*z,y:t.y-30*z+Math.sin(t.an+Math.PI/2)*s*5*z,to:e.id,d,an:t.an});snd('tur')}
@@ -275,7 +276,10 @@ const snipe=x=>{const s=snipers();if(!s.length||S.mode!=='play')return false;con
 const dig=(t,dt)=>{for(const w of t.w){w.p+=dt/WORK.t;if(w.p>=1){w.p-=1;t.dug=(t.dug||0)+WORK.g;earn(Math.round(WORK.g*(t.rich||1)),'dug',t.x,t.y-44);snd('coin')}}};
 /* ───────── 배럭과 병사 ───────── */
 /* 단련: 우리 유닛은 파도마다 k씩 세짐(공격력, 새로 나오는 유닛의 체력) */
-const VET={k:.2,mar:.5};const vet=k=>1+VET.k*(k==='mar'?VET.mar:1)*Math.max(0,S.wave-1);
+const VET={k:.2,mar:.5};const vet=k=>(1+VET.k*(k==='mar'?VET.mar:1)*Math.max(0,S.wave-1))*(1+TECH.sol.up*((S.tech||{}).sol||0));
+/* 테크: 단계마다 값. 무기 연구는 모든 타워 공격력 +up, 병사 단련은 배럭·병사 유닛 공격력과 새 유닛 체력 +up */
+const TECH={atk:{n:'무기 연구',c:[90,150,230],up:.25},sol:{n:'병사 단련',c:[80,140,210],up:.3}},TK=[['bT1','atk'],['bT2','sol']];
+const research=k=>{const T=TECH[k],l=(S.tech||(S.tech={atk:0,sol:0}))[k]||0,c=T.c[l];if(c===undefined||S.gold<c)return false;S.gold-=c;S.tech[k]=l+1;const m=S.tw.find(q=>q.main);if(m){upFx(m);word(m.x,m.y-140,`${T.n} ${l+1}단계!`,'#e2c8ff',26)}snd('put');return true};
 const solHp=u=>SOL[u.k].hp*(1+(u.k==='grd'?.3:.5)*(u.l-1))*vet(u.k);
 const spirit=u=>{let n=-1;for(const q of S.u)if(q.out&&(!u||Math.abs((q.r?q.s:EXIT)-(u.r?u.s:EXIT))<MORALE.near))n++;return 1+MORALE.up*Math.min(MORALE.max,Math.max(0,n))};
 const armyOf=t=>S.u.filter(u=>u.b===t.id),waitOf=t=>armyOf(t).filter(u=>!u.out),army=()=>S.u.filter(u=>u.k==='mar'||u.k==='zea'||u.k==='mut');
@@ -657,7 +661,7 @@ const ui=()=>{KEYS.forEach((k,i)=>{cardEl[i].classList.toggle('sel',i===sel);car
  const gp=gateP();put($('life'),gp+'%');const gi=$('gbar').firstChild;gi.style.width=gp+'%';gi.style.background=gp>60?'#5fd35a':gp>30?'#f4b73f':'#ff5a3c';put($('wave'),`파도 ${S.wave}/${WAVES.length}`);put($('tip'),tipText());
  const cb=$('call'),on=S.mode==='play'&&S.wave<WAVES.length&&!S.pause;cb.hidden=!on;if(on)put(cb,`다음 파도 ${Math.ceil(S.wt)}초\n${S.wave?`▶ 지금 부르면 +${earlyBonus()}`:'▶ 바로 부르기'}`);
  const t=picked(),b=$('pop');b.hidden=!t||S.mode!=='play'||S.pause||sel>=0;
- if(!b.hidden){const c=upCost(t),m=t.k==='mine';const br=t.k==='brk';$('pSol').hidden=!br;if(br){const n=waitOf(t).length+t.q.length;for(const[i,k]of SB){const m=kindOf(t,k);put($(i).firstChild,`${SOL[k].n} ${SOL[k].c}`);put($(i).lastChild,`${m}/${limOf(k)}`);$(i).disabled=n>=HOLD||kindOf(t,k)>=limOf(k)||S.gold<SOL[k].c}put($('pName'),`배럭 ${t.l}단계 · 대기 ${n}/${HOLD}`)}else put($('pName'),m?`일꾼 ${t.w.length}/${WORK.max} · 번 돈 ${t.dug||0}`:`${CARDS[t.k].n} ${t.l}단계`+(t.k==='snp'?` · 장전 ${SNIPE.rl[t.l]}초${c?` → ${SNIPE.rl[t.l+1]}초`:''}`:'')+(CARDS[t.k].d&&c?` · 공격 ${Math.round(powOf(t,t.l))} → ${Math.round(powOf(t,t.l+1))}`:''));$('pMode').hidden=t.k!=='inf'&&t.k!=='bow';if(t.k==='inf')put($('bMode'),t.mode==='many'?'지금 다초점 · 단일로 바꾸기':'지금 단일 초점 · 다초점으로 바꾸기');if(t.k==='bow')put($('bMode'),isLz(t)?'지금 레이저 · 석궁으로 바꾸기':'지금 석궁 · 레이저로 바꾸기');put($('bUp'),c?`${m?'일꾼 추가':'강화'} ${c}`:'최고 단계');$('bUp').disabled=!c||S.gold<c;put($('bSell'),t.main?'본진은 철거 못 함':lastMine(t)?'마지막 기지는 철거 못 함':`철거 +${sellOf(t)}`);$('bSell').disabled=lastMine(t);
+ if(!b.hidden){const c=upCost(t),m=t.k==='mine';const br=t.k==='brk';$('pSol').hidden=!br;$('pTech').hidden=!t.main;if(t.main)for(const[i,k]of TK){const T=TECH[k],l=(S.tech||{})[k]||0,c=T.c[l];put($(i).firstChild,`${T.n} ${l}/3`);put($(i).lastChild,c===undefined?'끝':`+${Math.round(T.up*100)}% · ${c}`);$(i).disabled=c===undefined||S.gold<c}if(br){const n=waitOf(t).length+t.q.length;for(const[i,k]of SB){const m=kindOf(t,k);put($(i).firstChild,`${SOL[k].n} ${SOL[k].c}`);put($(i).lastChild,`${m}/${limOf(k)}`);$(i).disabled=n>=HOLD||kindOf(t,k)>=limOf(k)||S.gold<SOL[k].c}put($('pName'),`배럭 ${t.l}단계 · 대기 ${n}/${HOLD}`)}else put($('pName'),m?`일꾼 ${t.w.length}/${WORK.max} · 번 돈 ${t.dug||0}`:`${CARDS[t.k].n} ${t.l}단계`+(t.k==='snp'?` · 장전 ${SNIPE.rl[t.l]}초${c?` → ${SNIPE.rl[t.l+1]}초`:''}`:'')+(CARDS[t.k].d&&c?` · 공격 ${Math.round(powOf(t,t.l))} → ${Math.round(powOf(t,t.l+1))}`:''));$('pMode').hidden=t.k!=='inf'&&t.k!=='bow';if(t.k==='inf')put($('bMode'),t.mode==='many'?'지금 다초점 · 단일로 바꾸기':'지금 단일 초점 · 다초점으로 바꾸기');if(t.k==='bow')put($('bMode'),isLz(t)?'지금 레이저 · 석궁으로 바꾸기':'지금 석궁 · 레이저로 바꾸기');put($('bUp'),c?`${m?'일꾼 추가':'강화'} ${c}`:'최고 단계');$('bUp').disabled=!c||S.gold<c;put($('bSell'),t.main?'본진은 철거 못 함':lastMine(t)?'마지막 기지는 철거 못 함':`철거 +${sellOf(t)}`);$('bSell').disabled=lastMine(t);
   const s=cv.clientWidth/W,w=b.offsetWidth/2+4,hh=b.offsetHeight,up=(t.y-(t.k==='snp'?78:60)-(t.w||t.q?0:(t.l-1)*6))*s-hh;b.style.left=Math.max(w,Math.min(cv.clientWidth-w,t.x*s))+'px';b.style.top=(t.k==='grd'?(t.y<H*.5?cv.clientHeight-hh-6:6):up>4?up:(t.y+18)*s)+'px'}
  $('bPau').setAttribute('aria-pressed',S.pause);$('bSpd').setAttribute('aria-pressed',spd===2);$('bSnd').setAttribute('aria-pressed',sound)};
 const starSvg=(n,of=3)=>Array.from({length:of},(_,i)=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 7 7 .6-5.300 4.700 1.700 7.200L12 17.500 5.600 21.500l1.700-7.200L2 9.600 9 9z" fill="${i<n?'#f4b73f':'#1b6265'}"/></svg>`).join('');
@@ -691,7 +695,7 @@ cv.addEventListener('pointerdown',e=>{if(S.mode!=='play')return;wake();if(S.paus
  const t=S.tw.filter(t=>Math.abs(t.x-p.x)<28&&p.y<t.y+16&&p.y>t.y-(t.k==='snp'?72:56)).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];if(t){info=info===t.id?0:t.id;rally=info&&t.k==='grd'?t.id:0;return}
  info=0});
 $('bMode').onclick=()=>{const t=picked();if(!t)return;if(t.k==='inf'){t.mode=t.mode==='many'?'one':'many';t.on=[];word(t.x,t.y-70,t.mode==='many'?'다초점':'단일 초점','#ffe28a',24)}else if(t.k==='grd'){rally=t.id;info=0;toast('병사타워 둘레의 길을 눌러 모일 자리를 정하세요',2200);snd('put');return}else if(t.k==='bow'){t.mode=isLz(t)?'':'lz';t.cd=.4;word(t.x,t.y-70,isLz(t)?'레이저':'석궁','#ffe28a',24)}else return;snd('put')};
-$('bUp').onclick=()=>{const t=picked();t&&upgrade(t)};
+$('bUp').onclick=()=>{const t=picked();t&&upgrade(t)};for(const[i,k]of TK)$(i).onclick=()=>research(k);
 for(const[i,k]of SB)$(i).onclick=()=>{const t=picked();t&&t.q&&train(t,k)};
 for(const[i,k]of GO)$(i).onclick=()=>{wake();info=0;sortie(k)};
 $('bSell').onclick=()=>{const t=picked();if(t){sell(t);info=0}};
@@ -716,7 +720,7 @@ const start=d=>{if(d&&d.tw&&d.mode==='play'&&d.gold>=0){S=d;S.u=S.u.filter(u=>SO
 window.claude?.hot?.snapshot?.(()=>S.mode==='play'?S:{});
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 /* 시험용: 화면 없이 빨리 돌려 난이도를 재는 문 */
-window.gilmok={RAID,S0,PR,RW,BRIDGES,ry,SIDE,LZ,VET,THROW,SPOTS,SNIPE,snipe,get S(){return S},set S(v){S=v},fresh,step,build,train,sortie,SOL,GUARD,MORALE,CAMPS,LV,upgrade,upCost,sell,why,KEYS,FIELDS,WORK,at,near,LEN,CARDS,FOES,DIFF,early,set quiet(v){quiet=v},set sel(v){sel=v},set info(v){info=v}};
+window.gilmok={TECH,research,RAID,S0,PR,RW,BRIDGES,ry,SIDE,LZ,VET,THROW,SPOTS,SNIPE,snipe,get S(){return S},set S(v){S=v},fresh,step,build,train,sortie,SOL,GUARD,MORALE,CAMPS,LV,upgrade,upCost,sell,why,KEYS,FIELDS,WORK,at,near,LEN,CARDS,FOES,DIFF,early,set quiet(v){quiet=v},set sel(v){sel=v},set info(v){info=v}};
 }
 </script>
 </body>
