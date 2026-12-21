@@ -136,7 +136,7 @@ const isLz=t=>t.k==='bow'&&t.mode==='lz';
 const U=.67;/* 유닛과 타워를 그리는 크기 */
 const WORK={t:5,g:6,max:5,first:2,cost:n=>30+n*10};/* 한 번 다녀오는 시간, 캐 오는 돈, 타워마다 일꾼 수, 세우면 같이 오는 일꾼, 다음 일꾼 값 */
 /* 병사: hp 체력, r 사거리(없으면 근접), cap 혼자 막는 적 수, t 기르는 시간 */
-const SOL={mar:{n:'마린',c:15,hp:55,d:5,cd:.6,r:120,v:74,cap:1,t:3,air:1,soft:.7},zea:{n:'질럿',c:40,hp:280,d:11,cd:.7,v:74,cap:2,t:4},mut:{n:'뮤탈',c:60,hp:320,d:35,cd:1,r:95,v:42,cap:0,lim:2,t:5,air:1,hop:3,soft:1.2},grd:{n:'병사',hp:110,d:4,cd:.8,v:70,cap:1}};
+const SOL={mar:{n:'마린',c:15,hp:60,d:6,cd:.6,r:120,v:74,cap:1,t:3,air:1,soft:.7},zea:{n:'질럿',c:40,hp:330,d:14,cd:.7,v:74,cap:2,t:4},mut:{n:'뮤탈',c:60,hp:340,d:42,cd:1,r:95,v:42,cap:0,lim:2,t:5,air:1,hop:3,soft:1.2},grd:{n:'병사',hp:110,d:4,cd:.8,v:70,cap:1}};
 const GUARD={back:10,see:62,heal:9,far:115,rally:170};/* rally: 병사들이 모일 자리를 정할 수 있는 거리(병사타워에서) *//* 병사타워: 쓰러진 병사가 다시 나오는 시간, 알아보는 거리, 쉴 때 회복, 길에서 떨어져도 되는 거리 */
 const MORALE={up:.15,max:15,near:130,hurt:.05};/* up 곁(near)에 있는 동료 한 명마다(max 명까지) 공격력이 오르는 비율, hurt 파도마다 병사가 더 아프게 맞는 비율 */
 const HOLD=12,EACH=8,GONE=4,ROAD=12;/* 배럭 하나에서 기다릴 수 있는 병사 수, 그중 한 종류의 한도, 출격한 유닛이 들판을 떠나는 자리(길 끝), 길에 한꺼번에 나가 있을 수 있는 마린 수 */
@@ -256,7 +256,9 @@ const snipe=x=>{const s=snipers();if(!s.length||S.mode!=='play')return false;con
  S.gold-=SNIPE.cost;S.shot-=SNIPE.cost;t.rl=SNIPE.rl[t.l];t.kick=1;const z=zOf(t),x0=t.x,y0=t.y-76*z;t.an=Math.atan2(SNIPE.y-y0,x-x0);S.sh.push({k:'S',x0:x0+Math.cos(t.an)*30*z,y0:y0+Math.sin(t.an)*30*z,x1:x,t:0,T:SNIPE.T[t.l],l:t.l});snd('snp');return true};
 const dig=(t,dt)=>{for(const w of t.w){w.p+=dt/WORK.t;if(w.p>=1){w.p-=1;t.dug=(t.dug||0)+WORK.g;earn(WORK.g,'dug',t.x,t.y-44);snd('coin')}}};
 /* ───────── 배럭과 병사 ───────── */
-const solHp=u=>SOL[u.k].hp*(1+.3*(u.l-1));
+/* 단련: 우리 유닛은 파도마다 k씩 세짐(공격력, 새로 나오는 유닛의 체력) */
+const VET={k:.2,mar:.5};const vet=k=>1+VET.k*(k==='mar'?VET.mar:1)*Math.max(0,S.wave-1);
+const solHp=u=>SOL[u.k].hp*(1+(u.k==='grd'?.3:.5)*(u.l-1))*vet(u.k);
 const spirit=u=>{let n=-1;for(const q of S.u)if(q.out&&(!u||Math.abs((q.r?q.s:EXIT)-(u.r?u.s:EXIT))<MORALE.near))n++;return 1+MORALE.up*Math.min(MORALE.max,Math.max(0,n))};
 const armyOf=t=>S.u.filter(u=>u.b===t.id),waitOf=t=>armyOf(t).filter(u=>!u.out),army=()=>S.u.filter(u=>u.k==='mar'||u.k==='zea'||u.k==='mut');
 const limOf=k=>SOL[k].lim||EACH,kindOf=(t,k)=>waitOf(t).filter(u=>u.k===k).length+t.q.filter(q=>q===k).length;
@@ -274,7 +276,7 @@ const throwAt=(e,dt)=>{e.tt=(e.tt??Math.random()*THROW.cd)-dt;if(e.tt>0)return;l
  for(const u of S.u){if(!u.out||u.hp<=0||u.k==='grd')continue;const q=Math.hypot(e.x-u.x,e.y-u.y);if(q<(u.k==='mut'?THROW.air:THROW.r)&&q<bd){bd=q;tg=u}}
  if(!tg){e.tt=.15;return}e.tt=THROW.cd;e.hit=1;puff(e.x,e.y-14,'#e8dcc0',2,50);S.sh.push({k:'t',x:e.x,y:e.y-12,to:tg.id,d:Math.max(5,FOES[e.k].d)*(SOL[tg.k].soft||1)*(.8+.2*DIFF[S.diff].m)*(1+MORALE.hurt*(S.wave-1))})};
 const stepSol=(u,dt)=>{const K=SOL[u.k];u.at-=dt;u.sw=Math.max(0,u.sw-dt*4);u.fl=Math.max(0,(u.fl||0)-dt);let tg=null,bd=1e9;
- const pw=()=>K.d*LV[u.l]*spirit(u),L=K.r||75;
+ const pw=()=>K.d*TLV[u.l]*spirit(u)*vet(u.k),L=K.r||75;
  if(u.out)for(const e of S.e){const f=FOES[e.k];if(e.hp<=0||e.s<(K.r?40:88)||(f.fly&&!K.air))continue;const d=Math.hypot(e.x-u.x,e.y-u.y)-f.r*.5;if(d<L&&d<bd){bd=d;tg=e}}
  const go=(x,y,v)=>{const d=Math.hypot(x-u.x,y-u.y),m=v*dt;if(d<=m){u.x=x;u.y=y;return true}if(Math.abs(x-u.x)>3)u.f=x>u.x?1:-1;u.x+=(x-u.x)/d*m;u.y+=(y-u.y)/d*m;u.wk=(u.wk||0)+dt;return false};
  if(tg){u.f=tg.x>u.x?1:-1;const d=Math.hypot(tg.x-u.x,tg.y-u.y);
@@ -293,7 +295,7 @@ const stepGuard=(u,dt)=>{const K=SOL.grd;u.at-=dt;u.sw=Math.max(0,u.sw-dt*4);u.f
  const go=(x,y,v)=>{const d=Math.hypot(x-u.x,y-u.y),m=v*dt;if(d<=m){u.x=x;u.y=y;return true}if(Math.abs(x-u.x)>3)u.f=x>u.x?1:-1;u.x+=(x-u.x)/d*m;u.y+=(y-u.y)/d*m;u.wk=(u.wk||0)+dt;return false};
  if(!tg){u.hp=Math.min(solHp(u),u.hp+GUARD.heal*dt);if(go(u.hx,u.hy,K.v)){const q=at(near(u.hx,u.hy).s).an;u.f=Math.cos(q)>.3?-1:1}return}
  u.f=tg.x>u.x?1:-1;const r=FOES[tg.k].r,p=at(tg.s+14+r*.5,[-13,13,-4,4,-20,20][u.i]);if(Math.hypot(p.x-u.x,p.y-u.y)>3)go(p.x,p.y,K.v*1.4);u.f=tg.x>u.x?1:-1;
- if(u.at<=0&&Math.hypot(tg.x-u.x,tg.y-u.y)<42+r){u.at=K.cd;u.sw=1;hurt(tg,K.d*(1+.35*(u.l-1)));snd('zea')}};
+ if(u.at<=0&&Math.hypot(tg.x-u.x,tg.y-u.y)<42+r){u.at=K.cd;u.sw=1;hurt(tg,K.d*(1+.35*(u.l-1))*vet(u.k));snd('zea')}};
 /* ───────── 뮤탈: 길을 따라 같은 속도로 나아가며 친다. 멈추거나 물러서지 않고, 막지는 못하며, 아래 도깨비들이 던지는 돌에 맞는다 ───────── */
 const stepMut=(u,dt)=>{const K=SOL.mut;u.at-=dt;u.sw=Math.max(0,u.sw-dt*4);u.fl=Math.max(0,(u.fl||0)-dt);
  const go=(x,y,v)=>{const d=Math.hypot(x-u.x,y-u.y),m=v*dt;if(d<=m){u.x=x;u.y=y;return true}if(Math.abs(x-u.x)>3)u.f=x>u.x?1:-1;u.x+=(x-u.x)/d*m;u.y+=(y-u.y)/d*m;return false};
@@ -302,7 +304,7 @@ const stepMut=(u,dt)=>{const K=SOL.mut;u.at-=dt;u.sw=Math.max(0,u.sw-dt*4);u.fl=
  if(!u.r){const p=at(EXIT+u.w,u.o*1.6);if(go(p.x,p.y,K.v*1.6)){u.r=1;u.s=EXIT+u.w}}
  else{u.s-=K.v*dt;if(u.s<=GONE){u.hp=0;return}const p=at(u.s,u.o*1.6);if(Math.abs(p.x-u.x)>.2)u.f=p.x>u.x?1:-1;u.x=p.x;u.y=p.y}
  if(tg)u.f=tg.x>u.x?1:-1;
- if(tg&&u.at<=0){u.at=K.cd;u.sw=1;S.sh.push({k:'g',x:u.x+u.f*8,y:u.y-24,to:tg.id,d:K.d*LV[u.l]*spirit(u),n:K.hop,hit:[]});snd('mut')}
+ if(tg&&u.at<=0){u.at=K.cd;u.sw=1;S.sh.push({k:'g',x:u.x+u.f*8,y:u.y-24,to:tg.id,d:K.d*TLV[u.l]*spirit(u)*vet(u.k),n:K.hop,hit:[]});snd('mut')}
 };
 const step=dt=>{
 S.time+=dt;
@@ -590,7 +592,7 @@ const picked=()=>S.tw.find(t=>t.id===info);
 const tipText=()=>{if(sel>=0){const c=CARDS[KEYS[sel]];return`${c.n}: ${c.tip}`}const t=picked();
  if(t&&t.k==='mine'){const n=t.w.length,c=upCost(t);return`1분에 +${Math.round(n*WORK.g*60/WORK.t)}${c?`, 일꾼을 더 사면 ${Math.round(c*WORK.t/WORK.g)}초 만에 본전`:', 일꾼이 꽉 찼습니다'}`};
  if(t&&t.k==='brk')return'많이 모아 보낼수록 세짐. 한번 나가면 돌아오지 않음';
- if(rally)return'병사타워 둘레(점선 안)의 길 위를 눌러 모일 자리를 정하세요';
+ if(rally)return'깃발이 병사들이 모일 자리입니다. 점선 원 안의 길을 누르면 깃발이 옮겨집니다';
  if(t&&t.k==='grd'){const H=l=>Math.round(solHp({k:'grd',l}));return`병사 ${gMany(t.l)}명, 체력 ${H(t.l)}${t.l<MAXL?` → 강화하면 ${gMany(t.l+1)}명, 체력 ${H(t.l+1)}`:', 가장 강한 단계'}`}
  if(t&&t.k==='snp')return`위쪽 표적 줄을 눌러 쏘세요 (한 발 ${SNIPE.cost}원). 포탄이 ${SNIPE.T[t.l]}초 뒤 닿으니 앞을 보고 쏩니다. 저격으로 번 돈 ${S.shot}`;
  if(t&&t.k==='inf')return t.mode==='many'?`다초점: ${t.l+1}명을 일정하게 세지며 지짐${t.l<MAXL?` → 강화하면 ${t.l+2}명`:', 가장 강한 단계'}`:`단일 초점: 한 명을 오래 지질수록 제곱으로 세짐 (최대 ${CARDS.inf.mx}배)`;
@@ -606,7 +608,7 @@ const ui=()=>{KEYS.forEach((k,i)=>{cardEl[i].classList.toggle('sel',i===sel);car
  const gp=gateP();put($('life'),gp+'%');const gi=$('gbar').firstChild;gi.style.width=gp+'%';gi.style.background=gp>60?'#5fd35a':gp>30?'#f4b73f':'#ff5a3c';put($('wave'),`파도 ${S.wave}/${WAVES.length}`);put($('tip'),tipText());
  const cb=$('call'),on=S.mode==='play'&&S.wave<WAVES.length&&!S.pause;cb.hidden=!on;if(on)put(cb,`다음 파도 ${Math.ceil(S.wt)}초\n${S.wave?`▶ 지금 부르면 +${earlyBonus()}`:'▶ 바로 부르기'}`);
  const t=picked(),b=$('pop');b.hidden=!t||S.mode!=='play'||S.pause||sel>=0;
- if(!b.hidden){const c=upCost(t),m=t.k==='mine';const br=t.k==='brk';$('pSol').hidden=!br;if(br){const n=waitOf(t).length+t.q.length;for(const[i,k]of SB){const m=kindOf(t,k);put($(i).firstChild,`${SOL[k].n} ${SOL[k].c}`);put($(i).lastChild,`${m}/${limOf(k)}`);$(i).disabled=n>=HOLD||kindOf(t,k)>=limOf(k)||S.gold<SOL[k].c}put($('pName'),`배럭 ${t.l}단계 · 대기 ${n}/${HOLD}`)}else put($('pName'),m?`일꾼 ${t.w.length}/${WORK.max} · 번 돈 ${t.dug||0}`:`${CARDS[t.k].n} ${t.l}단계`+(t.k==='snp'?` · 장전 ${SNIPE.rl[t.l]}초${c?` → ${SNIPE.rl[t.l+1]}초`:''}`:'')+(CARDS[t.k].d&&c?` · 공격 ${Math.round(powOf(t,t.l))} → ${Math.round(powOf(t,t.l+1))}`:''));$('pMode').hidden=t.k!=='inf'&&t.k!=='bow'&&t.k!=='grd';if(t.k==='grd')put($('bMode'),'모일 자리 정하기 (길을 누르세요)');if(t.k==='inf')put($('bMode'),t.mode==='many'?'지금 다초점 · 단일로 바꾸기':'지금 단일 초점 · 다초점으로 바꾸기');if(t.k==='bow')put($('bMode'),isLz(t)?'지금 레이저 · 석궁으로 바꾸기':'지금 석궁 · 레이저로 바꾸기');put($('bUp'),c?`${m?'일꾼 추가':'강화'} ${c}`:'최고 단계');$('bUp').disabled=!c||S.gold<c;put($('bSell'),`철거 +${sellOf(t)}`);
+ if(!b.hidden){const c=upCost(t),m=t.k==='mine';const br=t.k==='brk';$('pSol').hidden=!br;if(br){const n=waitOf(t).length+t.q.length;for(const[i,k]of SB){const m=kindOf(t,k);put($(i).firstChild,`${SOL[k].n} ${SOL[k].c}`);put($(i).lastChild,`${m}/${limOf(k)}`);$(i).disabled=n>=HOLD||kindOf(t,k)>=limOf(k)||S.gold<SOL[k].c}put($('pName'),`배럭 ${t.l}단계 · 대기 ${n}/${HOLD}`)}else put($('pName'),m?`일꾼 ${t.w.length}/${WORK.max} · 번 돈 ${t.dug||0}`:`${CARDS[t.k].n} ${t.l}단계`+(t.k==='snp'?` · 장전 ${SNIPE.rl[t.l]}초${c?` → ${SNIPE.rl[t.l+1]}초`:''}`:'')+(CARDS[t.k].d&&c?` · 공격 ${Math.round(powOf(t,t.l))} → ${Math.round(powOf(t,t.l+1))}`:''));$('pMode').hidden=t.k!=='inf'&&t.k!=='bow';if(t.k==='inf')put($('bMode'),t.mode==='many'?'지금 다초점 · 단일로 바꾸기':'지금 단일 초점 · 다초점으로 바꾸기');if(t.k==='bow')put($('bMode'),isLz(t)?'지금 레이저 · 석궁으로 바꾸기':'지금 석궁 · 레이저로 바꾸기');put($('bUp'),c?`${m?'일꾼 추가':'강화'} ${c}`:'최고 단계');$('bUp').disabled=!c||S.gold<c;put($('bSell'),`철거 +${sellOf(t)}`);
   const s=cv.clientWidth/W,w=b.offsetWidth/2+4,hh=b.offsetHeight,up=(t.y-(t.k==='snp'?78:60)-(t.w||t.q?0:(t.l-1)*6))*s-hh;b.style.left=Math.max(w,Math.min(cv.clientWidth-w,t.x*s))+'px';b.style.top=(up>4?up:(t.y+18)*s)+'px'}
  $('bPau').setAttribute('aria-pressed',S.pause);$('bSpd').setAttribute('aria-pressed',spd===2);$('bSnd').setAttribute('aria-pressed',sound)};
 const starSvg=(n,of=3)=>Array.from({length:of},(_,i)=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 7 7 .6-5.300 4.700 1.700 7.200L12 17.500 5.600 21.500l1.700-7.200L2 9.600 9 9z" fill="${i<n?'#f4b73f':'#1b6265'}"/></svg>`).join('');
@@ -632,12 +634,12 @@ addEventListener('pointermove',e=>{const h=held();if(h>=0&&!drag&&Math.hypot(e.c
 addEventListener('pointerup',e=>{const h=held();if(h<0)return;delete cardEl[h].dataset.p;if(drag){const p=pos(e,e.pointerType==='touch');if(p.x>=0&&p.x<=W&&p.y>=0&&p.y<=H&&!S.pause)build(KEYS[h],p.x,p.y);sel=-1;ptr=null}else if(was===h)sel=-1;drag=false});
 addEventListener('pointercancel',()=>{const h=held();if(h>=0)delete cardEl[h].dataset.p;drag=false;ptr=null});
 cv.addEventListener('pointerdown',e=>{if(S.mode!=='play')return;wake();if(S.pause){S.pause=false;return}const p=pos(e);
- if(rally){const t=S.tw.find(q=>q.id===rally);rally=0;if(!t)return;const n=near(p.x,p.y);
-  if(n.d<46&&Math.hypot(p.x-t.x,p.y-t.y)<=GUARD.rally){t.rs=gStop(p.x,p.y);for(const u of armyOf(t)){const q=gSpot(t.rs,u.i);u.hx=q.x;u.hy=q.y}const q=at(t.rs);ring(q.x,q.y,36,'#fff');word(q.x,q.y-30,'모여라!','#fff',22);snd('horn');info=t.id}
-  else{toast('병사타워 둘레(점선 안)의 길 위를 눌러 주세요',1600);snd('no');rally=t.id}return}
+ if(rally){const t=S.tw.find(q=>q.id===rally);rally=0;const n=near(p.x,p.y);if(t&&info===t.id&&n.d<46&&Math.hypot(p.x-t.x,p.y-t.y)<=GUARD.rally){rally=t.id;
+  if(n.d<46&&Math.hypot(p.x-t.x,p.y-t.y)<=GUARD.rally){t.rs=gStop(p.x,p.y);for(const u of armyOf(t)){const q=gSpot(t.rs,u.i);u.hx=q.x;u.hy=q.y}const q=at(t.rs);ring(q.x,q.y,36,'#fff');word(q.x,q.y-30,'모여라!','#fff',22);snd('horn');return}}}
+
  if(sel<0&&snipers().length&&p.y<SNIPE.y+26&&p.x>SNIPE.x0-24&&p.x<SNIPE.x1+24){snipe(Math.max(SNIPE.x0,Math.min(SNIPE.x1,p.x)));return}
  if(sel>=0){if(build(KEYS[sel],p.x,p.y)){sel=-1;ptr=null}return}
- const t=S.tw.filter(t=>Math.abs(t.x-p.x)<28&&p.y<t.y+16&&p.y>t.y-(t.k==='snp'?72:56)).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];if(t){info=info===t.id?0:t.id;return}
+ const t=S.tw.filter(t=>Math.abs(t.x-p.x)<28&&p.y<t.y+16&&p.y>t.y-(t.k==='snp'?72:56)).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];if(t){info=info===t.id?0:t.id;rally=info&&t.k==='grd'?t.id:0;return}
  info=0});
 $('bMode').onclick=()=>{const t=picked();if(!t)return;if(t.k==='inf'){t.mode=t.mode==='many'?'one':'many';t.on=[];word(t.x,t.y-70,t.mode==='many'?'다초점':'단일 초점','#ffe28a',24)}else if(t.k==='grd'){rally=t.id;info=0;toast('병사타워 둘레의 길을 눌러 모일 자리를 정하세요',2200);snd('put');return}else if(t.k==='bow'){t.mode=isLz(t)?'':'lz';t.cd=.4;word(t.x,t.y-70,isLz(t)?'레이저':'석궁','#ffe28a',24)}else return;snd('put')};
 $('bUp').onclick=()=>{const t=picked();t&&upgrade(t)};
@@ -665,7 +667,7 @@ const start=d=>{if(d&&d.tw&&d.mode==='play'&&d.gold>=0){S=d;S.u=S.u.filter(u=>SO
 window.claude?.hot?.snapshot?.(()=>S.mode==='play'?S:{});
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 /* 시험용: 화면 없이 빨리 돌려 난이도를 재는 문 */
-window.gilmok={THROW,SPOTS,SNIPE,snipe,get S(){return S},set S(v){S=v},fresh,step,build,train,sortie,SOL,GUARD,MORALE,CAMPS,LV,upgrade,upCost,sell,why,KEYS,FIELDS,WORK,at,near,LEN,CARDS,FOES,DIFF,early,set quiet(v){quiet=v},set sel(v){sel=v},set info(v){info=v}};
+window.gilmok={VET,THROW,SPOTS,SNIPE,snipe,get S(){return S},set S(v){S=v},fresh,step,build,train,sortie,SOL,GUARD,MORALE,CAMPS,LV,upgrade,upCost,sell,why,KEYS,FIELDS,WORK,at,near,LEN,CARDS,FOES,DIFF,early,set quiet(v){quiet=v},set sel(v){sel=v},set info(v){info=v}};
 }
 </script>
 </body>
